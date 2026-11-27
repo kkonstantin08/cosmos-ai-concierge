@@ -1,13 +1,14 @@
 """Исполнитель сквозных бенчмарков MVP Cosmos Hotel Group (`metrics_summary.json`).
 
-Запускает все 5 контуров проекта на реальных данных и API-эндпоинтах:
-1. `cjm_benchmark`: абляция CRI v1 vs CRI v2 на 100 диалогах `hotel_dialogues_100.json`.
-2. `guardrails_privacy_benchmark`: контрактные проверки Pydantic v2 / Hard Inventory Check
+Запускает все 6 контуров проекта на реальных данных и API-эндпоинтах:
+1. `cjm_benchmark`: функционально-регрессионный тест правил CRI v1 vs CRI v2 на 100 диалогах `hotel_dialogues_100.json`.
+2. `holdout_benchmark`: честная оценка замороженной `CRI v2 (frozen)` против 3 бейзлайнов на blind synthetic hold-out (N=75).
+3. `guardrails_privacy_benchmark`: контрактные проверки Pydantic v2 / Hard Inventory Check
    и шлюза приватности RedactionGateway (152-ФЗ / 323-ФЗ МЕДСИ / RoomSessionFlush).
-3. `pms_hub_benchmark`: ASGI-прогон FastAPI (`1C_ODATA_V3`, `OPERA_FIAS` Read-before-Retry,
+4. `pms_hub_benchmark`: ASGI-прогон FastAPI (`1C_ODATA_V3`, `OPERA_FIAS` Read-before-Retry,
    Pre-Checkout Barrier 409 -> 200) и снятие живого снимка для дашборда `fig5`.
-4. `edge_cv_benchmark`: RAM-only Edge CV без биометрии (30 кадров + калибровка 0..15 силуэтов).
-5. `finance`: единая модель USALI 12th, Smart HVAC, GPU и 36-мес. DCF (`calculate_all_models`).
+5. `edge_cv_benchmark`: RAM-only Edge CV без биометрии (30 кадров + калибровка 0..15 силуэтов).
+6. `finance`: единая модель USALI 12th, Smart HVAC, GPU и 36-мес. DCF (`calculate_all_models`).
 """
 
 from __future__ import annotations
@@ -39,6 +40,7 @@ from mvp.edge_cv_queue import (
     render_lobby_frame_in_memory,
     simulate_lobby_stream_ram_only,
 )
+from mvp.evaluate_holdout import evaluate_holdout_corpus
 from mvp.finance_model import calculate_all_models
 from mvp.guardrails import validate_structured_payload
 from mvp.pms_hub import HospitalityHub
@@ -138,6 +140,8 @@ def _run_cjm_benchmark(dataset_path: Path = _DEFAULT_DATASET_PATH) -> dict[str, 
     vip_rate_v2_pct = (vip_false_escalations_v2 / vip_neutral_total) * 100.0
 
     return {
+        "benchmark_role": "functional_regression_test_of_rules",
+        "latency_scope": "CPU-only rule-scoring arithmetic and regex latency (not LLM inference latency)",
         "dataset_size": total,
         "phase_distribution": dict(phase_counts),
         "zone_distribution": dict(zone_counts),
@@ -836,15 +840,21 @@ def _run_edge_cv_benchmark() -> dict[str, Any]:
     }
 
 
+def _run_holdout_benchmark() -> dict[str, Any]:
+    """Прогоняет честную оценку замороженной `CRI v2 (frozen)` и 3 бейзлайнов на blind synthetic hold-out."""
+    return evaluate_holdout_corpus(fallback_mode="synthetic_blind_out_of_design")
+
+
 def run_all_benchmarks(
     output_path: Path | str = _DEFAULT_OUTPUT_PATH,
 ) -> dict[str, Any]:
-    """Запускает все 5 бенчмарков MVP, проверяет JSON без NaN/Inf и сохраняет на диск."""
+    """Запускает все 6 бенчмарков MVP, проверяет JSON без NaN/Inf и сохраняет на диск."""
     target_path = Path(output_path)
     target_path.parent.mkdir(parents=True, exist_ok=True)
 
     summary: dict[str, Any] = {
         "cjm_benchmark": _run_cjm_benchmark(),
+        "holdout_benchmark": _run_holdout_benchmark(),
         "guardrails_privacy_benchmark": _run_guardrails_privacy_benchmark(),
         "pms_hub_benchmark": _run_pms_hub_benchmark(),
         "edge_cv_benchmark": _run_edge_cv_benchmark(),
@@ -858,12 +868,17 @@ def run_all_benchmarks(
 
 if __name__ == "__main__":
     result = run_all_benchmarks()
+    ho_models = result["holdout_benchmark"]["models"]
     print(
         json.dumps(
             {
                 "output": str(_DEFAULT_OUTPUT_PATH),
+                "cjm_role": result["cjm_benchmark"]["benchmark_role"],
                 "cjm_zone_accuracy_v2_pct": result["cjm_benchmark"]["zone_accuracy_v2_pct"],
                 "cjm_emergency_recall_v2_pct": result["cjm_benchmark"]["emergency_recall_v2_pct"],
+                "holdout_n": result["holdout_benchmark"]["dataset_size"],
+                "holdout_cri_v2_acc_pct": ho_models["cri_v2_frozen"]["zone_accuracy_pct"],
+                "holdout_tfidf_acc_pct": ho_models["tfidf_logreg"]["zone_accuracy_pct"],
                 "guardrails_passed": (
                     f"{result['guardrails_privacy_benchmark']['passed_cases']}/"
                     f"{result['guardrails_privacy_benchmark']['total_cases']}"
@@ -871,6 +886,10 @@ if __name__ == "__main__":
                 "pms_1c_duplicates": result["pms_hub_benchmark"]["odata_1c_outage_test"]["duplicate_charges"],
                 "pms_fias_duplicates": result["pms_hub_benchmark"]["opera_fias_ack_drop_test"]["duplicate_charges"],
                 "edge_cv_disk_bytes": result["edge_cv_benchmark"]["disk_bytes_written"],
+                "delta_gri_pp": round(result["finance"]["drivers"]["reputation_anderson"]["delta_gri_pp"], 4),
+                "fte_saved": round(result["finance"]["drivers"]["labor_and_turnover"]["fte_saved"], 2),
+                "hvac_payback_years": round(result["finance"]["hvac_model"]["payback_years"], 2),
+                "s1_npv_3y_mln": round(result["finance"]["scenarios"]["s1"]["npv_3y_mln"], 2),
                 "s2_npv_3y_mln": round(result["finance"]["scenarios"]["s2"]["npv_3y_mln"], 2),
                 "s3_npv_3y_mln": round(result["finance"]["scenarios"]["s3"]["npv_3y_mln"], 2),
             },

@@ -1,4 +1,4 @@
-"""Тесты для Task 6: прогон бенчмарков (`mvp/run_benchmarks.py`) и генерация графиков 300 dpi (`mvp/generate_charts.py`)."""
+"""Тесты для Task 4 / Task 6: прогон бенчмарков (`mvp/run_benchmarks.py`) и генерация графиков 300 dpi (`mvp/generate_charts.py`)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from matplotlib.container import ErrorbarContainer
 import matplotlib.pyplot as plt
 from PIL import Image
 import pytest
@@ -28,7 +29,7 @@ def _assert_no_nan_or_inf(obj: Any, path: str = "root") -> None:
 
 
 def test_run_all_benchmarks_generates_valid_metrics_json(tmp_path: Path) -> None:
-    """Проверяет полный прогон всех 5 секций бенчмарка, отсутствие NaN/Inf и точные инварианты."""
+    """Проверяет полный прогон всех 6 секций бенчмарка, отсутствие NaN/Inf и точные инварианты."""
     metrics_path = tmp_path / "metrics.json"
     summary = run_all_benchmarks(output_path=metrics_path)
 
@@ -41,6 +42,7 @@ def test_run_all_benchmarks_generates_valid_metrics_json(tmp_path: Path) -> None
 
     expected_sections = {
         "cjm_benchmark",
+        "holdout_benchmark",
         "guardrails_privacy_benchmark",
         "pms_hub_benchmark",
         "edge_cv_benchmark",
@@ -48,8 +50,10 @@ def test_run_all_benchmarks_generates_valid_metrics_json(tmp_path: Path) -> None
     }
     assert expected_sections.issubset(set(loaded.keys()))
 
-    # 1. CJM Benchmark (100 диалогов)
+    # 1. CJM Functional Regression Benchmark (100 диалогов)
     cjm = loaded["cjm_benchmark"]
+    assert cjm["benchmark_role"] == "functional_regression_test_of_rules"
+    assert isinstance(cjm["latency_scope"], str) and "llm" in cjm["latency_scope"].lower()
     assert cjm["dataset_size"] == 100
     assert cjm["emergency_count"] == 20
     assert sum(cjm["phase_distribution"].values()) == 100
@@ -70,7 +74,27 @@ def test_run_all_benchmarks_generates_valid_metrics_json(tmp_path: Path) -> None
     assert cjm["latency_ms"]["p99"] >= cjm["latency_ms"]["p95"]
     assert cjm["latency_ms"]["mean"] > 0.0
 
-    # 2. Guardrails & Privacy Benchmark (>= 12 кейсов)
+    # 2. Honest Blind Hold-Out Benchmark (N = 75)
+    ho = loaded["holdout_benchmark"]
+    assert ho["dataset_size"] == 75
+    assert ho["frozen_tag"] == "cri-v2-frozen"
+    assert ho["annotation_protocol"]["mode"] == "synthetic_blind_out_of_design"
+    assert ho["annotation_protocol"]["cohens_kappa_zone"] is None
+    assert ho["annotation_protocol"]["cohens_kappa_emergency"] is None
+    assert set(ho["models"].keys()) == {"cri_v1", "keyword_sentiment", "tfidf_logreg", "cri_v2_frozen"}
+    assert ho["models"]["tfidf_logreg"]["zone_accuracy_pct"] > ho["models"]["cri_v2_frozen"]["zone_accuracy_pct"]
+    assert ho["models"]["cri_v2_frozen"]["vip_false_escalations"] == 0
+    assert ho["models"]["cri_v2_frozen"]["confusion_matrix"][0] == [24, 0, 0]
+    assert ho["models"]["keyword_sentiment"]["confusion_matrix"][0][2] == 7
+    assert set(ho["comparisons"].keys()) == {
+        "mcnemar_vs_keyword_sentiment",
+        "mcnemar_vs_cri_v1",
+        "mcnemar_vs_tfidf_logreg",
+    }
+    assert ho["comparisons"]["mcnemar_vs_tfidf_logreg"]["significant_005"] is True
+    assert ho["comparisons"]["mcnemar_vs_keyword_sentiment"]["significant_005"] is False
+
+    # 3. Guardrails & Privacy Benchmark (>= 12 кейсов)
     gp = loaded["guardrails_privacy_benchmark"]
     assert gp["total_cases"] >= 12
     assert gp["passed_cases"] == gp["total_cases"]
@@ -84,7 +108,7 @@ def test_run_all_benchmarks_generates_valid_metrics_json(tmp_path: Path) -> None
     assert gp["latency_ms"]["p50"] > 0.0
     assert gp["latency_ms"]["p95"] >= gp["latency_ms"]["p50"]
 
-    # 3. PMS Hub Benchmark (ASGI + TemporaryDirectory)
+    # 4. PMS Hub Benchmark (ASGI + TemporaryDirectory)
     pms = loaded["pms_hub_benchmark"]
     t1 = pms["odata_1c_outage_test"]
     assert t1["initial_http_status"] == 202
@@ -127,7 +151,7 @@ def test_run_all_benchmarks_generates_valid_metrics_json(tmp_path: Path) -> None
     assert rec["folio_charges"] == 1
     assert rec["duplicate_charges"] == 0
 
-    # 4. Edge CV Benchmark (Zero-Biometric RAM-only)
+    # 5. Edge CV Benchmark (Zero-Biometric RAM-only)
     cv = loaded["edge_cv_benchmark"]
     assert cv["frames_processed"] == 30
     assert cv["disk_bytes_written"] == 0
@@ -138,12 +162,17 @@ def test_run_all_benchmarks_generates_valid_metrics_json(tmp_path: Path) -> None
     assert cv["estimated_wait_minutes"] == pytest.approx(2.4)
     assert cv["accuracy_0_to_15_pct"] == pytest.approx(100.0)
 
-    # 5. Finance (USALI 12th + 36-мес. DCF)
+    # 6. Finance (USALI 12th + Task 3 Recalibrated Chain + 36-мес. DCF)
     fin = loaded["finance"]
     assert set(fin["scenarios"].keys()) == {"s1", "s2", "s3"}
+    assert fin["drivers"]["reputation_anderson"]["delta_gri_pp"] == pytest.approx(0.74025)
+    assert fin["drivers"]["labor_and_turnover"]["fte_saved"] == pytest.approx(66.555678, abs=1e-4)
+    assert fin["drivers"]["overlap_haircut_rate"] == pytest.approx(0.15)
+    assert fin["hvac_model"]["payback_years"] == pytest.approx(4.476955, abs=1e-4)
     assert fin["scenarios"]["s1"]["capex_mln"] == pytest.approx(141.80)
-    assert fin["scenarios"]["s2"]["payback_calendar_months"] > 18.0
+    assert fin["scenarios"]["s2"]["payback_calendar_months"] > 24.0
     assert fin["scenarios"]["s3"]["partner_ecosystem_gmv_mln"] == pytest.approx(1120.0)
+    assert set(fin["scenarios"]["s2"]["assumption_band"].keys()) == {"pessimistic", "base", "optimistic"}
 
 
 def test_generate_all_figures_creates_high_res_300_dpi_pngs(tmp_path: Path) -> None:
@@ -196,13 +225,28 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     mutated["cjm_benchmark"]["aspect_accuracy_pct"] = 98.0
     mutated["cjm_benchmark"]["zone_distribution"] = {"1": 90, "2": 60, "3": 50}
 
+    mutated["holdout_benchmark"]["dataset_size"] = 150
+    mutated["holdout_benchmark"]["models"]["cri_v2_frozen"]["zone_accuracy_pct"] = 48.5
+    mutated["holdout_benchmark"]["models"]["cri_v2_frozen"]["zone_accuracy_wilson_95"] = [40.6, 56.5]
+    mutated["holdout_benchmark"]["models"]["tfidf_logreg"]["zone_accuracy_pct"] = 79.2
+    mutated["holdout_benchmark"]["models"]["tfidf_logreg"]["zone_accuracy_wilson_95"] = [72.0, 85.0]
+    mutated["holdout_benchmark"]["comparisons"]["mcnemar_vs_tfidf_logreg"]["discordant_a_only"] = 3
+    mutated["holdout_benchmark"]["comparisons"]["mcnemar_vs_tfidf_logreg"]["discordant_b_only"] = 31
+
     mutated["finance"]["parameters"]["dcf_horizon_months"] = 48
     mutated["finance"]["gpu_tokenomics"]["cache_hit_rate"] = 0.75
     mutated["finance"]["gpu_tokenomics"]["gpu_count"] = 16
     mutated["finance"]["cosmos_2025"]["hotels"] = 55
     mutated["finance"]["cosmos_2025"]["rooms"] = 14_500
     mutated["finance"]["hvac_model"]["eligible_rooms"] = 7_200
+    mutated["finance"]["hvac_model"]["payback_years"] = 5.12
     mutated["finance"]["kiosk_capex"]["kiosks_count"] = 110
+    mutated["finance"]["drivers"]["reputation_anderson"]["delta_gri_pp"] = 0.91
+    mutated["finance"]["drivers"]["labor_and_turnover"]["fte_saved"] = 71.4
+    mutated["finance"]["drivers"]["overlap_haircut_rate"] = 0.20
+    mutated["finance"]["scenarios"]["s2"]["ebitda_breakdown_mln"]["overlap_haircut"] = -51.2
+    mutated["finance"]["scenarios"]["s2"]["npv_3y_mln"] = 88.8
+    mutated["finance"]["scenarios"]["s3"]["npv_3y_mln"] = 144.4
 
     mutated["edge_cv_benchmark"]["total_calibration_frames"] = 21
     mutated["edge_cv_benchmark"]["reid_tracking_enabled"] = True
@@ -211,14 +255,22 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     mutated_path.write_text(json.dumps(mutated, ensure_ascii=False, allow_nan=False), encoding="utf-8")
 
     captured_texts: dict[str, str] = {}
+    captured_errorbars: dict[str, int] = {}
     orig_savefig = plt.Figure.savefig
 
     def _capturing_savefig(self: plt.Figure, fname: Any, *args: Any, **kwargs: Any) -> Any:
         chunks = [t.get_text() for t in self.texts]
+        eb_count = 0
         for ax in self.axes:
             chunks.append(ax.get_title())
             chunks.extend(t.get_text() for t in ax.texts)
-        captured_texts[Path(fname).name] = "\n".join(chunks)
+            leg = ax.get_legend()
+            if leg is not None:
+                chunks.extend(t.get_text() for t in leg.get_texts())
+            eb_count += sum(1 for c in ax.containers if isinstance(c, ErrorbarContainer))
+        fig_name = Path(fname).name
+        captured_texts[fig_name] = "\n".join(chunks)
+        captured_errorbars[fig_name] = eb_count
         return orig_savefig(self, fname, *args, **kwargs)
 
     monkeypatch.setattr(plt.Figure, "savefig", _capturing_savefig)
@@ -226,8 +278,14 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
 
     fig1_txt = captured_texts["fig1_hitl_ablation.png"]
     assert "90/200" in fig1_txt
-    assert "197/200" in fig1_txt
     assert "98%" in fig1_txt
+    assert "функциональный тест правил" in fig1_txt.lower()
+    assert "150" in fig1_txt
+    assert "48,5" in fig1_txt
+    assert "79,2" in fig1_txt
+    assert "b=3, c=31" in fig1_txt
+    assert captured_errorbars["fig1_hitl_ablation.png"] >= 2
+    assert "73 FTE" not in fig1_txt
 
     fig2_txt = captured_texts["fig2_c4_architecture.png"]
     assert "75%" in fig2_txt
@@ -238,14 +296,26 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     assert "110 шт." in fig2_txt
     assert "PI Read-before-Retry" in fig2_txt
     assert "PR Read-before-Retry" not in fig2_txt
+    assert "48,5" in fig2_txt
+    assert "LightGCN" not in fig2_txt
 
     fig3_txt = captured_texts["fig3_zero_biometric_cv.png"]
     assert "0–20" in fig3_txt
     assert "включен" in fig3_txt
     assert "выключен" not in fig3_txt
+    assert "572-ФЗ" in fig3_txt
+    assert "не подпадает под 572-ФЗ" not in fig3_txt
+    assert "Вне сферы 572-ФЗ" not in fig3_txt
 
     fig4_txt = captured_texts["fig4_financial_dynamics.png"]
     assert "48 мес." in fig4_txt
+    assert "+0,91" in fig4_txt
+    assert "71,4" in fig4_txt
+    assert "-20%" in fig4_txt
+    assert "-51,2" in fig4_txt
+    assert "5,12" in fig4_txt
+    assert "88,8" in fig4_txt
+    assert "144,4" in fig4_txt
 
     fig5_txt = captured_texts["fig5_mvp_dashboard.png"]
     assert "200 диалогов" in fig5_txt
@@ -253,4 +323,6 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     assert "NPV 48 мес." in fig5_txt
     assert "блокировка подмен цены:" in fig5_txt
     assert "запрос PI (" in fig5_txt
-
+    assert "48,5" in fig5_txt
+    assert "88,8" in fig5_txt
+    assert "144,4" in fig5_txt

@@ -66,6 +66,13 @@ def _fmt_ru(value: float, decimals: int = 1) -> str:
     return formatted.replace(",", " ").replace(".", ",")
 
 
+def _fmt_p_ru(p_value: float) -> str:
+    """Форматирует p-value для графиков в русском стиле."""
+    if p_value < 1e-4:
+        return f"{p_value:.2e}".replace(".", ",")
+    return _fmt_ru(p_value, 4 if p_value < 0.01 else 2)
+
+
 def _plural_ru(count: int, forms: tuple[str, str, str]) -> str:
     """Возвращает корректную форму слова для целого числа (1, 2-4, 5+)."""
     n = abs(int(count)) % 100
@@ -151,8 +158,11 @@ def _save_figure(fig: plt.Figure, out_path: Path) -> Path:
 
 
 def _generate_fig1_hitl_ablation(metrics: dict[str, Any], out_dir: Path) -> Path:
-    """Рисунок 1 (Раздел 1.3): Блок-схема маршрутизации CRI v2 и абляция CRI v1 vs CRI v2."""
+    """Рисунок 1 (Раздел 1.3): Блок-схема CRI v2 (функц. тест правил) и честный hold-out 4 моделей."""
     cjm = metrics["cjm_benchmark"]
+    ho = metrics["holdout_benchmark"]
+    ho_models = ho["models"]
+    ho_comp = ho["comparisons"]
     zones = cjm["zone_distribution"]
     lat = cjm["latency_ms"]
     cri_params = cjm.get(
@@ -175,73 +185,80 @@ def _generate_fig1_hitl_ablation(metrics: dict[str, Any], out_dir: Path) -> Path
     w_w = _fmt_ru(float(cri_params["w_wait"]), 2)
     w_v = _fmt_ru(float(cri_params["w_vip"]), 2)
 
-    fig, (ax1, ax2) = plt.subplots(
-        1,
+    fig = plt.figure(figsize=(12.2, 5.2))
+    gs = fig.add_gridspec(
+        3,
         2,
-        figsize=(11.0, 4.6),
-        gridspec_kw={"width_ratios": [1.18, 1.0], "wspace": 0.24},
+        width_ratios=[1.10, 1.12],
+        height_ratios=[1.0, 1.0, 0.42],
+        wspace=0.28,
+        hspace=0.45,
     )
+    ax1 = fig.add_subplot(gs[:, 0])
+    ax2_top = fig.add_subplot(gs[0, 1])
+    ax2_bot = fig.add_subplot(gs[1, 1])
+    ax2_note = fig.add_subplot(gs[2, 1])
+
     fig.suptitle(
-        f"Маршрутизация Human-in-the-Loop (CRI v2) и абляция на {cjm['dataset_size']} диалогах",
-        fontsize=12.0,
+        f"Маршрутизация CRI v2: функциональный тест правил (n={cjm['dataset_size']}) и честный hold-out (n={ho['dataset_size']})",
+        fontsize=11.8,
         fontweight="bold",
         color=COSMOS_NAVY,
-        y=0.99,
+        y=0.985,
     )
 
-    # Левая панель: блок-схема CRI v2
+    # Левая панель: блок-схема CRI v2 и функциональный тест правил (dev-100)
     ax1.set_xlim(0.0, 10.0)
     ax1.set_ylim(0.0, 10.0)
     ax1.axis("off")
     ax1.set_title(
         f"Схема эскалации CRI v2 (порог аварии C_sev ≥ {sev_crit})",
-        fontsize=10.2,
+        fontsize=10.0,
         fontweight="bold",
         color=COSMOS_NAVY,
-        pad=10,
+        pad=8,
     )
 
-    _draw_box(ax1, 0.10, 8.15, 9.80, 1.55, facecolor=BG_SOFT, edgecolor=COSMOS_NAVY, linewidth=1.4, rounding=0.22)
+    _draw_box(ax1, 0.10, 8.20, 9.80, 1.50, facecolor=BG_SOFT, edgecolor=COSMOS_NAVY, linewidth=1.4, rounding=0.22)
     ax1.text(
         5.0,
-        9.18,
+        9.20,
         "Входящее обращение гостя: ABSA + C_sev + контекст CJM",
         ha="center",
         va="center",
-        fontsize=7.9,
+        fontsize=7.8,
         fontweight="bold",
         color=COSMOS_NAVY,
     )
     ax1.text(
         5.0,
-        8.55,
+        8.58,
         f"CRI v2 = max(C_sev, {w_s}·max(0,-s) + {w_r}·повтор + {w_w}·SLA + {w_v}·VIP)",
         ha="center",
         va="center",
-        fontsize=7.2,
+        fontsize=7.1,
         color=COSMOS_SLATE,
     )
 
-    # Вертикальная шина маршрутизации
-    ax1.plot([0.75, 0.75], [1.95, 8.15], color=COSMOS_NAVY, linewidth=1.6, zorder=2)
+    ax1.plot([0.75, 0.75], [2.15, 8.20], color=COSMOS_NAVY, linewidth=1.6, zorder=2)
 
     zone_cards = [
         (
-            5.75,
+            5.88,
             BG_TINT_GREEN,
             COSMOS_GREEN,
-            f"Зона 1: CRI < {z1_max}  ·  Автономный ИИ ({zones['1']}/{cjm['dataset_size']} диалогов)",
-            "Быстрые ответы (Wi-Fi, сервис, меню iiko)  |  SLA: мгновенно (< 2 с)",
+            f"Зона 1: CRI < {z1_max}  ·  Автономный ИИ ({zones['1']}/{cjm['dataset_size']} в dev)",
+            "Быстрые ответы (Wi-Fi, сервис, меню iiko)  |  SLA: < 2 с (логика правил)",
         ),
         (
-            3.42,
+            3.62,
             BG_TINT_BLUE,
             COSMOS_BLUE,
-            f"Зона 2: {z1_max} ≤ CRI < {z2_max}  ·  Ко-пилот супервайзера ({zones['2']}/{cjm['dataset_size']})",
+            f"Зона 2: {z1_max} ≤ CRI < {z2_max}  ·  Ко-пилот ({zones['2']}/{cjm['dataset_size']} в dev)",
             "Черновик + проверка (жалобы, аллергии, инъекции)  |  SLA: < 2,5 мин",
         ),
         (
-            1.08,
+            1.36,
             BG_TINT_RED,
             COSMOS_RED,
             f"Зона 3: CRI ≥ {z2_max} или C_sev ≥ {sev_crit}  ·  Duty Manager ({zones['3']}/{cjm['dataset_size']})",
@@ -250,143 +267,148 @@ def _generate_fig1_hitl_ablation(metrics: dict[str, Any], out_dir: Path) -> Path
     ]
 
     for y0, bg_col, edge_col, head_txt, body_txt in zone_cards:
-        y_mid = y0 + 0.90
+        y_mid = y0 + 0.86
         _draw_arrow(ax1, 0.75, y_mid, 1.38, y_mid, color=edge_col, linewidth=1.6, mutation_scale=11.0)
-        _draw_box(ax1, 1.40, y0, 8.50, 1.80, facecolor=bg_col, edgecolor=edge_col, linewidth=1.3, rounding=0.20)
-        ax1.text(1.65, y0 + 1.24, head_txt, ha="left", va="center", fontsize=7.8, fontweight="bold", color=edge_col)
-        ax1.text(1.65, y0 + 0.56, body_txt, ha="left", va="center", fontsize=7.1, color=COSMOS_NAVY)
+        _draw_box(ax1, 1.40, y0, 8.50, 1.72, facecolor=bg_col, edgecolor=edge_col, linewidth=1.3, rounding=0.20)
+        ax1.text(1.65, y0 + 1.18, head_txt, ha="left", va="center", fontsize=7.6, fontweight="bold", color=edge_col)
+        ax1.text(1.65, y0 + 0.52, body_txt, ha="left", va="center", fontsize=6.9, color=COSMOS_NAVY)
 
-    _draw_box(ax1, 0.10, 0.15, 9.80, 0.68, facecolor=BG_TINT_SLATE, edgecolor=BORDER_MUTED, linewidth=0.9, rounding=0.14)
+    _draw_box(ax1, 0.10, 0.12, 9.80, 0.96, facecolor=BG_TINT_SLATE, edgecolor=BORDER_MUTED, linewidth=0.95, rounding=0.14)
     ax1.text(
         5.0,
-        0.49,
-        f"CPU задержка: p50 = {_fmt_ru(lat['p50'], 2)} мс · p95 = {_fmt_ru(lat['p95'], 2)} мс  |  "
-        f"Точность ABSA = {_fmt_ru(cjm['aspect_accuracy_pct'], 0)}%",
+        0.60,
+        f"Функциональный тест правил (dev-{cjm['dataset_size']}): {cjm['zone_correct_v2']}/{cjm['dataset_size']} · ABSA = {_fmt_ru(cjm['aspect_accuracy_pct'], 0)}%\n"
+        f"CPU-скоринг/regex (без LLM): p50 = {_fmt_ru(lat['p50'], 2)} мс · p95 = {_fmt_ru(lat['p95'], 2)} мс",
         ha="center",
         va="center",
-        fontsize=7.0,
+        fontsize=6.85,
         fontweight="bold",
         color=COSMOS_NAVY,
+        linespacing=1.32,
     )
 
-    # Правая панель: столбчатая диаграмма абляции
-    categories = [
-        f"Точность\nмаршрутизации\n(n={cjm['dataset_size']})",
-        f"Перехват аварий\n1-го касания\n(n={cjm['emergency_count']})",
-        f"Ложн. эскалации\nVIP (ниже=лучше,\nn={cjm['vip_neutral_total']})",
+    # Правая панель: честное сравнение 4 моделей на hold-out (N = 75) с 95% ДИ Уилсона
+    model_specs = [
+        ("cri_v1", "CRI v1", COSMOS_SLATE),
+        ("keyword_sentiment", "Keyword + Sent", COSMOS_GOLD),
+        ("cri_v2_frozen", "CRI v2 (frozen)", COSMOS_BLUE),
+        ("tfidf_logreg", "TF-IDF + LogReg", COSMOS_GREEN),
     ]
-    v1_vals = [
-        float(cjm["zone_accuracy_v1_pct"]),
-        float(cjm["emergency_recall_v1_pct"]),
-        float(cjm["vip_false_escalations_v1_rate_pct"]),
-    ]
-    v2_vals = [
-        float(cjm["zone_accuracy_v2_pct"]),
-        float(cjm["emergency_recall_v2_pct"]),
-        float(cjm["vip_false_escalations_v2_rate_pct"]),
-    ]
-    v1_counts = [
-        f"{cjm['zone_correct_v1']}/{cjm['dataset_size']}",
-        f"{cjm['emergency_caught_v1']}/{cjm['emergency_count']}",
-        f"{cjm['vip_false_escalations_v1']}/{cjm['vip_neutral_total']}",
-    ]
-    v2_counts = [
-        f"{cjm['zone_correct_v2']}/{cjm['dataset_size']}",
-        f"{cjm['emergency_caught_v2']}/{cjm['emergency_count']}",
-        f"{cjm['vip_false_escalations_v2']}/{cjm['vip_neutral_total']}",
-    ]
+    y_idx = np.arange(len(model_specs), dtype=np.float64)
+    model_labels = [lbl for _, lbl, _ in model_specs]
 
-    x_pos = np.arange(len(categories), dtype=np.float64)
-    bar_w = 0.34
+    def _plot_holdout_bars(ax: Any, metric_key: str, ci_key: str, title: str) -> None:
+        vals = [float(ho_models[m_key][metric_key]) for m_key, _, _ in model_specs]
+        lows = [float(ho_models[m_key][ci_key][0]) for m_key, _, _ in model_specs]
+        highs = [float(ho_models[m_key][ci_key][1]) for m_key, _, _ in model_specs]
+        colors = [col for _, _, col in model_specs]
+        err_lo = [max(0.0, v - lo) for v, lo in zip(vals, lows, strict=True)]
+        err_hi = [max(0.0, hi - v) for v, hi in zip(vals, highs, strict=True)]
 
-    bars1 = ax2.bar(
-        x_pos - bar_w / 2.0,
-        v1_vals,
-        width=bar_w,
-        color=COSMOS_SLATE,
-        alpha=0.85,
-        edgecolor=COSMOS_NAVY,
-        linewidth=0.7,
-        label="CRI v1 (базовый)",
-        zorder=3,
-    )
-    bars2 = ax2.bar(
-        x_pos + bar_w / 2.0,
-        v2_vals,
-        width=bar_w,
-        color=COSMOS_BLUE,
-        edgecolor=COSMOS_NAVY,
-        linewidth=0.8,
-        label="CRI v2 (C_sev + центровка)",
-        zorder=3,
-    )
-
-    for idx, bar in enumerate(bars1):
-        val = v1_vals[idx]
-        ax2.text(
-            bar.get_x() + bar.get_width() / 2.0,
-            val + 2.5,
-            f"{_fmt_ru(val, 0)}%\n({v1_counts[idx]})",
-            ha="center",
-            va="bottom",
-            fontsize=7.6,
-            fontweight="bold",
-            color=COSMOS_SLATE,
+        ax.barh(
+            y_idx,
+            vals,
+            height=0.58,
+            color=colors,
+            alpha=0.88,
+            edgecolor=COSMOS_NAVY,
+            linewidth=0.75,
+            zorder=3,
         )
-
-    for idx, bar in enumerate(bars2):
-        val = v2_vals[idx]
-        txt_col = COSMOS_GREEN if idx == 2 and val == 0.0 else COSMOS_NAVY
-        ax2.text(
-            bar.get_x() + bar.get_width() / 2.0,
-            val + 2.5,
-            f"{_fmt_ru(val, 0)}%\n({v2_counts[idx]})",
-            ha="center",
-            va="bottom",
-            fontsize=7.6,
-            fontweight="bold",
-            color=txt_col,
+        ax.errorbar(
+            vals,
+            y_idx,
+            xerr=[err_lo, err_hi],
+            fmt="none",
+            ecolor=COSMOS_NAVY,
+            elinewidth=1.25,
+            capsize=3.2,
+            capthick=1.1,
+            zorder=4,
         )
+        for idx, (val, lo, hi) in enumerate(zip(vals, lows, highs, strict=True)):
+            txt_col = COSMOS_GREEN if model_specs[idx][0] == "tfidf_logreg" else COSMOS_NAVY
+            ax.text(
+                hi + 1.8,
+                y_idx[idx],
+                f"{_fmt_ru(val, 1)}% [{_fmt_ru(lo, 1)}; {_fmt_ru(hi, 1)}]",
+                ha="left",
+                va="center",
+                fontsize=7.1,
+                fontweight="bold",
+                color=txt_col,
+                zorder=5,
+            )
+        ax.set_yticks(y_idx)
+        ax.set_yticklabels(model_labels, fontsize=7.6, fontweight="bold", color=COSMOS_NAVY)
+        ax.set_xlim(0.0, 128.0)
+        ax.set_xticks([0, 20, 40, 60, 80, 100])
+        ax.tick_params(axis="x", labelsize=7.5, colors=COSMOS_SLATE)
+        ax.grid(axis="x", linestyle="--", alpha=0.45, color=BORDER_MUTED, zorder=0)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.set_title(title, fontsize=9.2, fontweight="bold", color=COSMOS_NAVY, pad=6)
 
-    ax2.set_xticks(x_pos)
-    ax2.set_xticklabels(categories, fontsize=8.0, color=COSMOS_NAVY)
-    ax2.set_ylabel("Доля случаев, %", fontsize=8.5, color=COSMOS_NAVY)
-    ax2.set_ylim(0.0, 128.0)
-    ax2.set_yticks([0, 20, 40, 60, 80, 100])
-    ax2.tick_params(axis="y", labelsize=8.0, colors=COSMOS_SLATE)
-    ax2.grid(axis="y", linestyle="--", alpha=0.45, color=BORDER_MUTED, zorder=0)
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
-    ax2.set_title(
-        "Сравнение качества CRI v1 и CRI v2",
-        fontsize=10.2,
+    ho_n = int(ho["dataset_size"])
+    ho_em_n = int(ho_models["cri_v2_frozen"]["emergency_total"])
+    _plot_holdout_bars(
+        ax2_top,
+        "zone_accuracy_pct",
+        "zone_accuracy_wilson_95",
+        f"Точность зон на blind hold-out (n={ho_n}, 95% ДИ Уилсона)",
+    )
+    _plot_holdout_bars(
+        ax2_bot,
+        "emergency_recall_pct",
+        "emergency_recall_wilson_95",
+        f"Перехват первичных аварий на hold-out (n={ho_em_n}, 95% ДИ Уилсона)",
+    )
+    ax2_bot.set_xlabel("Доля случаев, %", fontsize=8.0, color=COSMOS_NAVY)
+
+    # Честный блок статистики Макнемара и контроля ложных срабатываний
+    mc_ml = ho_comp["mcnemar_vs_tfidf_logreg"]
+    mc_kw = ho_comp["mcnemar_vs_keyword_sentiment"]
+    m_v2 = ho_models["cri_v2_frozen"]
+    m_kw = ho_models["keyword_sentiment"]
+    z1_tot = sum(int(x) for x in m_v2["confusion_matrix"][0])
+    z1_fp_v2 = sum(int(x) for x in m_v2["confusion_matrix"][0][1:])
+    z1_fp_kw = sum(int(x) for x in m_kw["confusion_matrix"][0][1:])
+
+    ax2_note.set_xlim(0.0, 10.0)
+    ax2_note.set_ylim(0.0, 10.0)
+    ax2_note.axis("off")
+    _draw_box(ax2_note, 0.0, 0.4, 10.0, 9.2, facecolor=BG_TINT_GOLD, edgecolor=COSMOS_GOLD, linewidth=1.0, rounding=0.22)
+    ax2_note.text(
+        5.0,
+        5.0,
+        f"Макнемар (CRI v2 vs TF-IDF+LR): пары (b={mc_ml['discordant_a_only']}, c={mc_ml['discordant_b_only']}), "
+        f"p = {_fmt_p_ru(float(mc_ml['p_value']))}  |  vs Keyword: ({mc_kw['discordant_a_only']}, {mc_kw['discordant_b_only']}), p = {_fmt_p_ru(float(mc_kw['p_value']))}\n"
+        f"Ложные эскалации (hold-out): VIP = {m_v2['vip_false_escalations']}/{m_v2['vip_neutral_total']} (0%), "
+        f"Зона 1 FP: CRI v2 = {z1_fp_v2}/{z1_tot} vs Keyword = {z1_fp_kw}/{z1_tot}",
+        ha="center",
+        va="center",
+        fontsize=6.9,
         fontweight="bold",
         color=COSMOS_NAVY,
-        pad=26,
-    )
-    ax2.legend(
-        loc="lower center",
-        bbox_to_anchor=(0.5, 1.01),
-        ncol=2,
-        frameon=True,
-        facecolor=BG_SOFT,
-        edgecolor=BORDER_MUTED,
-        fontsize=7.8,
+        linespacing=1.35,
     )
 
-    fig.subplots_adjust(top=0.82, bottom=0.14, left=0.03, right=0.98)
+    fig.subplots_adjust(top=0.87, bottom=0.09, left=0.03, right=0.98)
     return _save_figure(fig, out_dir / "fig1_hitl_ablation.png")
 
 
 def _generate_fig2_c4_architecture(metrics: dict[str, Any], out_dir: Path) -> Path:
     """Рисунок 2 (Раздел 2.1): Четырехслойная контейнерная C4-диаграмма Cosmos HG."""
     cjm = metrics["cjm_benchmark"]
+    ho = metrics["holdout_benchmark"]
+    ho_v2 = ho["models"]["cri_v2_frozen"]
     gp = metrics["guardrails_privacy_benchmark"]
     pms = metrics["pms_hub_benchmark"]
     fin = metrics["finance"]
     cosmos_hotels = int(fin["cosmos_2025"]["hotels"])
     cosmos_rooms = int(fin["cosmos_2025"]["rooms"])
     hvac_rooms = fin["hvac_model"]["eligible_rooms"]
+    hvac_payback = float(fin["hvac_model"]["payback_years"])
     co2_tons = fin["hvac_model"]["co2_total_tons"]
     kiosks_cnt = int(fin["kiosk_capex"]["kiosks_count"])
     gpu_count = int(fin["gpu_tokenomics"]["gpu_count"])
@@ -452,9 +474,9 @@ def _generate_fig2_c4_architecture(metrics: dict[str, Any], out_dir: Path) -> Pa
             [
                 (
                     "CJM Engine (CRI v2 / GFS)",
-                    f"ABSA + 3 зоны HitL\n(аварии {_fmt_ru(cjm['emergency_recall_v2_pct'], 0)}%)",
+                    f"ABSA + 3 зоны HitL\n(hold-out {_fmt_ru(ho_v2['zone_accuracy_pct'], 1)}%, VIP 0%)",
                 ),
-                ("LLM-маршрутизатор", "GigaChat + Qwen 2.5 14B/32B\nAWQ / Outlines FSM"),
+                ("LLM-маршрутизатор", "Qwen 2.5 14B/32B (Apache 2.0)\n+ GigaChat-20B (MIT) / Outlines"),
                 ("Hard Inventory Check", "Pydantic v2: стоп-лист,\nцены БД и аллергены"),
                 ("Qdrant + pgvector", f"Гибридный RAG знаний\n({cosmos_hotels} {hotels_word}, {_fmt_ru(cosmos_rooms, 0)} номеров)"),
             ],
@@ -470,7 +492,7 @@ def _generate_fig2_c4_architecture(metrics: dict[str, Any], out_dir: Path) -> Pa
                 ("iiko / r_keeper", "Меню room service,\nстоп-лист и фолио"),
                 (
                     f"KNX / BACnet ({_fmt_ru(hvac_rooms, 0)} н.)",
-                    f"Smart HVAC для фанкойлов\nCO₂ -{_fmt_ru(co2_tons, 0)} т/год",
+                    f"Smart HVAC для фанкойлов\nCO₂ -{_fmt_ru(co2_tons, 0)} т/г · окуп. ~{_fmt_ru(hvac_payback, 1)} г.",
                 ),
             ],
         ),
@@ -577,13 +599,14 @@ def _generate_fig2_c4_architecture(metrics: dict[str, Any], out_dir: Path) -> Pa
     ax.text(
         50.0,
         3.5,
-        f"Факт замера MVP: CJM p95 = {_fmt_ru(cjm['latency_ms']['p95'], 2)} мс  ·  "
-        f"Guardrails/152-ФЗ = {gp['passed_cases']}/{gp['total_cases']}  ·  "
-        f"Дубли начислений Outbox = {dups}  ·  "
-        f"Окупаемость {gpu_count}× L40S = {_fmt_ru(gpu_payback, 1)} мес.",
+        f"MVP: CJM CPU-правила p95 = {_fmt_ru(cjm['latency_ms']['p95'], 2)} мс  ·  "
+        f"Hold-out (n={ho['dataset_size']}): CRI v2 {_fmt_ru(ho_v2['zone_accuracy_pct'], 1)}%  ·  "
+        f"Guardrails = {gp['passed_cases']}/{gp['total_cases']}  ·  "
+        f"Дубли Outbox = {dups}  ·  "
+        f"{gpu_count}× L40S = {_fmt_ru(gpu_payback, 1)} мес.",
         ha="center",
         va="center",
-        fontsize=7.8,
+        fontsize=7.3,
         fontweight="bold",
         color=BG_WHITE,
     )
@@ -619,8 +642,8 @@ def _generate_fig3_zero_biometric_cv(metrics: dict[str, Any], out_dir: Path) -> 
     ax1.set_ylim(0.0, 10.0)
     ax1.axis("off")
     ax1.set_title(
-        "Контур лобби-аналитики (строго в RAM, 0% биометрии)",
-        fontsize=10.0,
+        "Контур лобби-аналитики (строго в RAM, без биометрии ПДн)",
+        fontsize=9.8,
         fontweight="bold",
         color=COSMOS_NAVY,
         pad=8,
@@ -671,10 +694,10 @@ def _generate_fig3_zero_biometric_cv(metrics: dict[str, Any], out_dir: Path) -> 
     ax1.text(
         2.375,
         3.10,
-        "Только счетчики (L, W)\nБез Re-ID и векторов лиц\nВне сферы 572-ФЗ",
+        "Только счетчики (L, W)\nБез Re-ID и векторов лиц\nБез биометрич. ПДн (572-ФЗ)",
         ha="center",
         va="center",
-        fontsize=7.4,
+        fontsize=7.2,
         color=COSMOS_SLATE,
         linespacing=1.35,
     )
@@ -736,8 +759,8 @@ def _generate_fig3_zero_biometric_cv(metrics: dict[str, Any], out_dir: Path) -> 
     _draw_box(ax2, 0.15, 1.98, 9.70, 3.05, facecolor=BG_TINT_GREEN, edgecolor=COSMOS_GREEN, linewidth=1.4, rounding=0.22)
     ax2.text(
         0.50,
-        4.45,
-        "Лобби-аналитика очередей (0% биометрии)",
+        4.48,
+        "Лобби-аналитика очередей (без биометрии)",
         ha="left",
         va="center",
         fontsize=8.5,
@@ -746,15 +769,15 @@ def _generate_fig3_zero_biometric_cv(metrics: dict[str, Any], out_dir: Path) -> 
     )
     ax2.text(
         0.50,
-        3.11,
+        3.10,
         f"• Биометрические векторы: {cv['biometric_vectors_stored']}  ·  Трекинг Re-ID: {reid_state_ru}\n"
-        "• Не идентифицирует личность, не подпадает под 572-ФЗ\n"
-        "• Кадр уничтожается в RAM сразу после подсчета силуэтов",
+        "• Спроектирован так, чтобы не обрабатывать биометрические ПДн\n"
+        "  в смысле 572-ФЗ; кадр уничтожается в RAM после подсчета",
         ha="left",
         va="center",
-        fontsize=7.3,
+        fontsize=7.15,
         color=COSMOS_NAVY,
-        linespacing=1.42,
+        linespacing=1.36,
     )
 
     _draw_box(ax2, 0.15, 0.18, 9.70, 1.42, facecolor=COSMOS_NAVY, edgecolor=COSMOS_NAVY, linewidth=1.0, rounding=0.16)
@@ -782,21 +805,36 @@ def _generate_fig4_financial_dynamics(metrics: dict[str, Any], out_dir: Path) ->
     s2 = fin["scenarios"]["s2"]
     s3 = fin["scenarios"]["s3"]
     params = fin["parameters"]
+    drivers = fin["drivers"]
+    hvac = fin["hvac_model"]
     horizon_months = int(params["dcf_horizon_months"])
+
+    dgri_pp = float(drivers["reputation_anderson"]["delta_gri_pp"])
+    fte_saved = float(drivers["labor_and_turnover"]["fte_saved"])
+    haircut_pct = int(round(float(drivers["overlap_haircut_rate"]) * 100.0))
+    hvac_payback_yrs = float(hvac["payback_years"])
+    hvac_net_mln = float(hvac["net_savings_mln"])
+
+    s1_pess = float(s1["assumption_band"]["pessimistic"]["npv_3y_mln"])
+    s1_opt = float(s1["assumption_band"]["optimistic"]["npv_3y_mln"])
+    s2_pess = float(s2["assumption_band"]["pessimistic"]["npv_3y_mln"])
+    s2_opt = float(s2["assumption_band"]["optimistic"]["npv_3y_mln"])
+    s3_pess = float(s3["assumption_band"]["pessimistic"]["npv_3y_mln"])
+    s3_opt = float(s3["assumption_band"]["optimistic"]["npv_3y_mln"])
 
     fig, (ax1, ax2) = plt.subplots(
         1,
         2,
-        figsize=(11.5, 4.8),
-        gridspec_kw={"width_ratios": [1.05, 1.05], "wspace": 0.28},
+        figsize=(12.0, 5.0),
+        gridspec_kw={"width_ratios": [1.02, 1.12], "wspace": 0.27},
     )
     fig.suptitle(
-        f"Финансовая динамика проекта (USALI 12th, {horizon_months} мес., r = {_fmt_ru(params['discount_rate'] * 100.0, 0)}%, "
-        f"k_RU = {_fmt_ru(params['k_ru'], 2)})",
-        fontsize=12.0,
+        f"Финансовая динамика (USALI 12th, {horizon_months} мес., r={_fmt_ru(params['discount_rate'] * 100.0, 0)}%, "
+        f"k_RU={_fmt_ru(params['k_ru'], 2)}, ΔGRI=+{_fmt_ru(dgri_pp, 2)} п.п., {_fmt_ru(fte_saved, 1)} FTE)",
+        fontsize=11.4,
         fontweight="bold",
         color=COSMOS_NAVY,
-        y=0.99,
+        y=0.985,
     )
 
     # Левая панель: накопленный CF 0..36 мес.
@@ -811,7 +849,7 @@ def _generate_fig4_financial_dynamics(metrics: dict[str, Any], out_dir: Path) ->
         cf_s1,
         color=COSMOS_BLUE,
         linewidth=2.1,
-        label=f"Сц. 1: IT Core (NPV {_fmt_ru(s1['npv_3y_mln'], 1)} млн ₽)",
+        label=f"Сц. 1: IT Core (NPV {_fmt_ru(s1['npv_3y_mln'], 1)} [{_fmt_ru(s1_pess, 0)}; {_fmt_ru(s1_opt, 0)}] млн)",
         zorder=3,
     )
     ax1.plot(
@@ -819,7 +857,7 @@ def _generate_fig4_financial_dynamics(metrics: dict[str, Any], out_dir: Path) ->
         cf_s2,
         color=COSMOS_NAVY,
         linewidth=2.3,
-        label=f"Сц. 2: Full (NPV {_fmt_ru(s2['npv_3y_mln'], 1)} млн ₽)",
+        label=f"Сц. 2: Full (NPV {_fmt_ru(s2['npv_3y_mln'], 1)} [{_fmt_ru(s2_pess, 0)}; {_fmt_ru(s2_opt, 0)}] млн)",
         zorder=4,
     )
     ax1.plot(
@@ -827,7 +865,7 @@ def _generate_fig4_financial_dynamics(metrics: dict[str, Any], out_dir: Path) ->
         cf_s3,
         color=COSMOS_GREEN,
         linewidth=2.3,
-        label=f"Сц. 3: Synergy (NPV {_fmt_ru(s3['npv_3y_mln'], 1)} млн ₽)",
+        label=f"Сц. 3: Synergy (NPV {_fmt_ru(s3['npv_3y_mln'], 1)} [{_fmt_ru(s3_pess, 0)}; {_fmt_ru(s3_opt, 0)}] млн)",
         zorder=5,
     )
 
@@ -837,70 +875,75 @@ def _generate_fig4_financial_dynamics(metrics: dict[str, Any], out_dir: Path) ->
 
     ax1.scatter([pb1, pb3, pb2], [0.0, 0.0, 0.0], color=[COSMOS_BLUE, COSMOS_GREEN, COSMOS_NAVY], s=42, zorder=6)
 
-    # Разнесенные выноски окупаемости в свободном пространстве без пересечения кривых
+    y_min = min(min(cf_s1), min(cf_s2), min(cf_s3))
+    y_max = max(max(cf_s1), max(cf_s2), max(cf_s3))
+    ax1.set_ylim(y_min - 95.0, y_max + 150.0)
+
+    # Разнесенные выноски окупаемости в свободном пространстве без пересечения кривых и легенды
     ax1.annotate(
         f"Сц. 1: {_fmt_ru(pb1, 1)} мес.",
         xy=(pb1, 0.0),
-        xytext=(7.2, 155.0),
-        fontsize=7.6,
+        xytext=(max(2.0, pb1 - 12.0), max(75.0, y_max * 0.34)),
+        fontsize=7.5,
         fontweight="bold",
         color=COSMOS_BLUE,
-        bbox={"boxstyle": "round,pad=0.2", "facecolor": BG_WHITE, "edgecolor": COSMOS_BLUE, "linewidth": 0.8},
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": BG_WHITE, "edgecolor": COSMOS_BLUE, "linewidth": 0.8},
         arrowprops={"arrowstyle": "->", "color": COSMOS_BLUE, "lw": 1.0},
         zorder=7,
     )
     ax1.annotate(
         f"Сц. 3: {_fmt_ru(pb3, 1)} мес.",
         xy=(pb3, 0.0),
-        xytext=(27.8, -78.0),
-        fontsize=7.6,
+        xytext=(min(32.5, max(pb3 + 3.5, 31.8)), min(-60.0, y_min * 0.18)),
+        ha="center",
+        fontsize=7.5,
         fontweight="bold",
         color=COSMOS_GREEN,
-        bbox={"boxstyle": "round,pad=0.2", "facecolor": BG_WHITE, "edgecolor": COSMOS_GREEN, "linewidth": 0.8},
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": BG_WHITE, "edgecolor": COSMOS_GREEN, "linewidth": 0.8},
         arrowprops={"arrowstyle": "->", "color": COSMOS_GREEN, "lw": 1.0},
         zorder=7,
     )
     ax1.annotate(
         f"Сц. 2: {_fmt_ru(pb2, 1)} мес.",
         xy=(pb2, 0.0),
-        xytext=(24.8, -218.0),
-        fontsize=7.6,
+        xytext=(min(31.8, max(pb2 + 1.5, 30.8)), min(-175.0, y_min * 0.52)),
+        ha="center",
+        fontsize=7.5,
         fontweight="bold",
         color=COSMOS_NAVY,
-        bbox={"boxstyle": "round,pad=0.2", "facecolor": BG_WHITE, "edgecolor": COSMOS_NAVY, "linewidth": 0.8},
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": BG_WHITE, "edgecolor": COSMOS_NAVY, "linewidth": 0.8},
         arrowprops={"arrowstyle": "->", "color": COSMOS_NAVY, "lw": 1.0},
         zorder=7,
     )
 
     ax1.set_title(
-        f"Накопленный чистый денежный поток (0–{horizon_months} мес.)",
-        fontsize=10.2,
+        f"Накопленный CF (0–{horizon_months} мес.) и интервалы Песс.–Опт.",
+        fontsize=10.0,
         fontweight="bold",
         color=COSMOS_NAVY,
         pad=10,
     )
-    ax1.set_xlabel("Месяц реализации", fontsize=8.5, color=COSMOS_NAVY)
-    ax1.set_ylabel("Накопленный CF, млн руб.", fontsize=8.5, color=COSMOS_NAVY)
-    ax1.set_xlim(0, 36)
+    ax1.set_xlabel("Месяц реализации", fontsize=8.4, color=COSMOS_NAVY)
+    ax1.set_ylabel("Накопленный CF, млн руб.", fontsize=8.4, color=COSMOS_NAVY)
+    ax1.set_xlim(0, 36.5)
     ax1.set_xticks([0, 6, 12, 18, 24, 30, 36])
-    y_min = min(min(cf_s1), min(cf_s2), min(cf_s3))
-    y_max = max(max(cf_s1), max(cf_s2), max(cf_s3))
-    ax1.set_ylim(y_min - 90.0, y_max + 120.0)
     ax1.tick_params(labelsize=8.0, colors=COSMOS_SLATE)
     ax1.grid(True, linestyle="--", alpha=0.45, color=BORDER_MUTED, zorder=0)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
-    ax1.legend(loc="upper left", fontsize=7.3, frameon=True, facecolor=BG_SOFT, edgecolor=BORDER_MUTED)
+    ax1.legend(loc="upper left", fontsize=6.9, frameon=True, facecolor=BG_SOFT, edgecolor=BORDER_MUTED)
 
-    # Правая панель: структура EBITDA Сц. 2 (левая ось) + справочный оборот партнеров Сц. 3 (правая ось)
+    # Правая панель: структура EBITDA Сц. 2 (включая -15% overlap_haircut) + справочный оборот партнеров Сц. 3
     eb2 = s2["ebitda_breakdown_mln"]
     fot_turnover = float(eb2["fot_optimization"]) + float(eb2["turnover_reduction"])
+    haircut_val = float(eb2["overlap_haircut"])
     driver_labels = [
-        "Репутация\nGOP",
+        "Репут.\nGOP",
         "Доп.\nуслуги",
-        "ОТА\n(прямые)",
-        "ФОТ +\nТекучесть",
+        "ОТА\n(прям.)",
+        "ФОТ +\nТекуч.",
         "Smart\nHVAC",
+        f"Попр.\n(-{haircut_pct}%)",
     ]
     driver_vals = [
         float(eb2["reputation"]),
@@ -908,10 +951,12 @@ def _generate_fig4_financial_dynamics(metrics: dict[str, Any], out_dir: Path) ->
         float(eb2["ota_shift"]),
         fot_turnover,
         float(eb2["smart_hvac"]),
+        haircut_val,
     ]
-    driver_colors = [COSMOS_NAVY, COSMOS_BLUE, "#2563EB", COSMOS_SLATE, COSMOS_GREEN]
+    driver_colors = [COSMOS_NAVY, COSMOS_BLUE, "#2563EB", COSMOS_SLATE, COSMOS_GREEN, COSMOS_RED]
 
     x_drivers = np.arange(len(driver_labels), dtype=np.float64)
+    ax2.axhline(0.0, color=COSMOS_SLATE, linewidth=0.95, zorder=2)
     bars_ebitda = ax2.bar(
         x_drivers,
         driver_vals,
@@ -922,24 +967,36 @@ def _generate_fig4_financial_dynamics(metrics: dict[str, Any], out_dir: Path) ->
         zorder=3,
     )
     for bar, val in zip(bars_ebitda, driver_vals, strict=True):
-        ax2.text(
-            bar.get_x() + bar.get_width() / 2.0,
-            val + 5.5,
-            _fmt_ru(val, 1),
-            ha="center",
-            va="bottom",
-            fontsize=7.8,
-            fontweight="bold",
-            color=COSMOS_NAVY,
-        )
+        if val >= 0.0:
+            ax2.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                val + 3.2,
+                _fmt_ru(val, 1),
+                ha="center",
+                va="bottom",
+                fontsize=7.5,
+                fontweight="bold",
+                color=COSMOS_NAVY,
+            )
+        else:
+            ax2.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                val - 3.8,
+                _fmt_ru(val, 1),
+                ha="center",
+                va="top",
+                fontsize=7.5,
+                fontweight="bold",
+                color=COSMOS_RED,
+            )
 
     # Разделительная линия перед справочным столбцом партнерского GMV
-    sep_x = 4.55
+    sep_x = 5.55
     ax2.axvline(sep_x, color=COSMOS_GOLD, linestyle=":", linewidth=1.5, zorder=2)
 
     ax2_gmv = ax2.twinx()
     gmv_val = float(s3["partner_ecosystem_gmv_mln"])
-    gmv_x = 5.20
+    gmv_x = 6.20
     gmv_bar = ax2_gmv.bar(
         [gmv_x],
         [gmv_val],
@@ -956,62 +1013,70 @@ def _generate_fig4_financial_dynamics(metrics: dict[str, Any], out_dir: Path) ->
         f"{_fmt_ru(gmv_val, 0)}\n(вне EBITDA)",
         ha="center",
         va="bottom",
-        fontsize=7.4,
+        fontsize=7.2,
         fontweight="bold",
         color=INK_GOLD_DARK,
     )
 
     all_xticks = [*x_drivers.tolist(), gmv_x]
-    all_xlabels = [*driver_labels, "Оборот\nпартнеров\n(Сц. 3)"]
+    all_xlabels = [*driver_labels, "Оборот\nпартн.\n(Сц. 3)"]
     ax2.set_xticks(all_xticks)
-    ax2.set_xticklabels(all_xlabels, fontsize=7.6, color=COSMOS_NAVY)
-    ax2.set_xlim(-0.55, 5.85)
+    ax2.set_xticklabels(all_xlabels, fontsize=7.2, color=COSMOS_NAVY)
+    ax2.set_xlim(-0.55, 6.85)
 
     max_driver = max(driver_vals)
-    ax2.set_ylim(0.0, max_driver * 1.38)
-    ax2.set_ylabel("Валовая EBITDA Cosmos (Сц. 2), млн ₽", fontsize=8.2, color=COSMOS_NAVY)
+    y_lo = min(-68.0, haircut_val * 1.65)
+    y_hi = max_driver * 1.48
+    ax2.set_ylim(y_lo, y_hi)
+    ax2.set_ylabel("EBITDA Cosmos (Сц. 2), млн ₽", fontsize=8.1, color=COSMOS_NAVY)
     ax2.tick_params(axis="y", labelsize=8.0, colors=COSMOS_NAVY)
     ax2.grid(axis="y", linestyle="--", alpha=0.45, color=BORDER_MUTED, zorder=0)
     ax2.spines["top"].set_visible(False)
 
-    ax2_gmv.set_ylim(0.0, gmv_val * 1.24)
-    ax2_gmv.set_ylabel("Справ.: GMV партнеров (Сц. 3), млн ₽", fontsize=8.0, color=INK_GOLD_DARK)
+    gmv_hi = gmv_val * 1.30
+    gmv_lo = gmv_hi * (y_lo / y_hi)
+    ax2_gmv.set_ylim(gmv_lo, gmv_hi)
+    ax2_gmv.set_ylabel("Справ.: GMV партнеров (Сц. 3), млн ₽", fontsize=7.9, color=INK_GOLD_DARK)
     ax2_gmv.tick_params(axis="y", labelsize=7.8, colors=INK_GOLD_DARK)
     ax2_gmv.spines["top"].set_visible(False)
     ax2_gmv.spines["right"].set_color(COSMOS_GOLD)
 
     ax2.text(
-        1.98,
-        max_driver * 1.26,
-        f"Итого EBITDA Сц. 2: {_fmt_ru(float(s2['gross_ebitda_mln']), 1)} млн ₽/год\n"
-        f"(Сц. 3: +{_fmt_ru(float(s3['ebitda_breakdown_mln']['partner_synergy']), 1)} млн ₽ комиссия)",
+        2.45,
+        max_driver * 1.32,
+        f"Итого EBITDA Сц. 2: {_fmt_ru(float(s2['gross_ebitda_mln']), 1)} млн ₽/г. "
+        f"(Сц. 3: +{_fmt_ru(float(s3['ebitda_breakdown_mln']['partner_synergy']), 1)} млн ком.)\n"
+        f"Smart HVAC: чист. {_fmt_ru(hvac_net_mln, 1)} млн ₽/г., окупаемость {_fmt_ru(hvac_payback_yrs, 2)} г. (~{_fmt_ru(hvac_payback_yrs, 1)} г.)",
         ha="center",
         va="center",
-        fontsize=7.1,
+        fontsize=6.8,
         fontweight="bold",
         color=COSMOS_NAVY,
-        linespacing=1.28,
+        linespacing=1.30,
         bbox={"boxstyle": "round,pad=0.25", "facecolor": BG_SOFT, "edgecolor": BORDER_MUTED, "linewidth": 0.8},
     )
     ax2.set_title(
-        "Драйверы EBITDA Сц. 2 и оборот партнеров Сц. 3",
-        fontsize=10.2,
+        f"Драйверы EBITDA Сц. 2 (с поправкой -{haircut_pct}%) и GMV Сц. 3",
+        fontsize=9.8,
         fontweight="bold",
         color=COSMOS_NAVY,
         pad=10,
     )
 
-    fig.subplots_adjust(top=0.82, bottom=0.17, left=0.07, right=0.92)
+    fig.subplots_adjust(top=0.83, bottom=0.17, left=0.07, right=0.92)
     return _save_figure(fig, out_dir / "fig4_financial_dynamics.png")
 
 
 def _generate_fig5_mvp_dashboard(metrics: dict[str, Any], out_dir: Path) -> Path:
     """Рисунок 5 (Приложение А и презентация): Дашборд реального прогона MVP Hospitality Hub."""
     cjm = metrics["cjm_benchmark"]
+    ho = metrics["holdout_benchmark"]
+    ho_v2 = ho["models"]["cri_v2_frozen"]
     gp = metrics["guardrails_privacy_benchmark"]
     pms = metrics["pms_hub_benchmark"]
     cv = metrics["edge_cv_benchmark"]
     fin = metrics["finance"]
+    fte_saved = float(fin["drivers"]["labor_and_turnover"]["fte_saved"])
 
     snap = pms["live_demo_snapshot"]
     msgs = snap["messages"]
@@ -1096,12 +1161,12 @@ def _generate_fig5_mvp_dashboard(metrics: dict[str, Any], out_dir: Path) -> Path
     ax.text(
         25.25,
         47.6,
-        f"{cjm['dataset_size']} диалогов: аварии {_fmt_ru(cjm['emergency_recall_v1_pct'], 0)}%->{_fmt_ru(cjm['emergency_recall_v2_pct'], 0)}%  ·  "
-        f"точность {_fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}%->{_fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%  ·  "
-        f"VIP ложн. {cjm['vip_false_escalations_v1']}->{cjm['vip_false_escalations_v2']}",
+        f"Функц. тест ({cjm['dataset_size']} диалогов): авар. {_fmt_ru(cjm['emergency_recall_v2_pct'], 0)}%  ·  "
+        f"Hold-out (n={ho['dataset_size']}): CRI v2 {_fmt_ru(ho_v2['zone_accuracy_pct'], 1)}%, "
+        f"VIP ложн. {_fmt_ru(ho_v2['vip_false_escalation_pct'], 0)}%",
         ha="center",
         va="center",
-        fontsize=7.0,
+        fontsize=6.8,
         fontweight="bold",
         color=COSMOS_SLATE,
     )
@@ -1207,7 +1272,7 @@ def _generate_fig5_mvp_dashboard(metrics: dict[str, Any], out_dir: Path) -> Path
         (
             52.4,
             21.2,
-            "Задержка CJM (CPU)",
+            "Задержка CJM (CPU-правила)",
             f"p95 = {_fmt_ru(cjm['latency_ms']['p95'], 2)} мс",
             f"p50 = {_fmt_ru(cjm['latency_ms']['p50'], 2)} мс · {cjm['zone_correct_v2']}/{cjm['dataset_size']} точно",
             COSMOS_BLUE,
@@ -1236,7 +1301,7 @@ def _generate_fig5_mvp_dashboard(metrics: dict[str, Any], out_dir: Path) -> Path
             4.8,
             f"NPV {horizon_months} мес. (USALI 12th)",
             f"Сц.2: {_fmt_ru(s2['npv_3y_mln'], 1)} млн ₽",
-            f"Сц.3: {_fmt_ru(s3['npv_3y_mln'], 1)} млн ₽ · IRR {_fmt_ru(s3['irr_annual_pct'], 0)}%",
+            f"Сц.3: {_fmt_ru(s3['npv_3y_mln'], 1)} млн · IRR {_fmt_ru(s3['irr_annual_pct'], 0)}% · {_fmt_ru(fte_saved, 1)} FTE",
             COSMOS_NAVY,
             BG_TINT_SLATE,
         ),
