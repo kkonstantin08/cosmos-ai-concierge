@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://kkonstantin08.github.io/cosmos-ai-concierge/"><strong>Интерактивная веб-презентация</strong></a> •
-  <a href="./Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf">Научная работа (PDF, 15 стр.)</a> •
-  <a href="./Презентация_ИИ_Консьерж_Cosmos_2026.pptx">Презентация (PPTX, 10 слайдов)</a> •
+  <a href="https://kkonstantin08.github.io/cosmos-ai-concierge/"><strong>Интерактивная веб-презентация</strong></a> /
+  <a href="./Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf">Научная работа (PDF, 15 стр.)</a> /
+  <a href="./Презентация_ИИ_Консьерж_Cosmos_2026.pptx">Презентация (PPTX, 10 слайдов)</a> /
   <a href="https://github.com/kkonstantin08/cosmos-ai-concierge/releases/tag/v1.0.0">Релиз v1.0.0</a>
 </p>
 
