@@ -1,0 +1,35 @@
+# Python & тесты
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+
+# ОС и временные файлы Word / Office / macOS
+.DS_Store
+~$*
+.~lock.*
+tmp/
+
+# Временные БД SQLite из локальных прогонов и тестов
+mvp/artifacts/*.db
+mvp/artifacts/*.db-wal
+mvp/artifacts/*.db-shm
+
+# Локальные агентские скиллы и служебные файлы конкурса (не для публичного Git)
+.agents/
+Согласия_стипендии.pdf
+Положение о стипендиальном конкурсе_вузы 2026 (1) (2).docx
+Номинации и темы для вузов_2026.pdf
+Приложение 2_Вузы.pdf
+Структура презентации_вузы.pdf
+
+# Ранние черновики исследований до финальной переработки
+docs/research/
+docs/architecture/
+research_hospitality_ai_concierge.md
+исследование_академическое_ии_консьерж_cosmos.md

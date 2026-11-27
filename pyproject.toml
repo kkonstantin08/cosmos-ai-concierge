@@ -1,0 +1,14 @@
+[project]
+name = "cosmos-ai-concierge"
+version = "1.0.0"
+description = "ИИ-консьерж Cosmos Hotel Group с движком CRI v2, Transactional Outbox PMS Hub, Zero-Biometric Edge CV и моделью USALI 12th"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Konstantin Kutashov" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
