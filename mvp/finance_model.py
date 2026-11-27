@@ -4,12 +4,17 @@ Implements the Single Source of Truth calculator for the Cosmos Hotel Group
 AI Concierge project under USALI 12th Revised Edition accounting discipline:
 - Cosmos Hotel Group 2025 operational baseline (44 hotels, 11,000 rooms)
 - 18-month phased IT Core rollout schedule (exact sum: 141.80M RUB)
-- Anderson (2012, Cornell ln-ln) reputation elasticity with RF damping k_RU
-  and USALI GOP flow-through (80% price / 60% occupancy)
-- OTA channel disintermediation, ancillary upsell, labor & turnover savings
+- Unified guest adoption & AI autonomy (alpha_AI) coupled across:
+  * Mechanistic ΔGRI derivation without review gating
+  * Anderson (2012, Cornell ln-ln) reputation elasticity with RF damping k_RU
+    and USALI GOP flow-through (80% price / 60% occupancy)
+  * OTA channel disintermediation & ancillary upsell
+  * Bottom-up front-desk FTE savings and remaining-headcount turnover savings
+  * Expert overlap_haircut on overlapping commercial revenue channels
 - Smart HVAC retrofit & GHG Scope 1/2 model restricted to 6,500 eligible rooms
-- Sovereign 12x NVIDIA L40S 48GB GPU cluster tokenomics at 67.4% occupancy
-- 36-month phased DCF, NPV, bisection IRR, calendar payback, and sensitivity grid
+- Sovereign 12x NVIDIA L40S 48GB GPU cluster tokenomics vs RF cloud LLM API
+- 36-month phased DCF, NPV, bisection IRR, calendar payback, assumption bands,
+  break-even ΔGRI, and multi-dimensional sensitivity matrices
 """
 
 from __future__ import annotations
@@ -20,7 +25,7 @@ from typing import Any
 
 
 # ---------------------------------------------------------------------------
-# Explicit Base Assumptions (Zero Hidden Adjustments / No Hardcoded Totals)
+# Explicit Base Assumptions (Zero Hidden Adjustments / No Reverse-Fitting)
 # ---------------------------------------------------------------------------
 
 COSMOS_HOTELS: int = 44
@@ -87,39 +92,87 @@ ROADMAP_PHASE_SPECS: tuple[dict[str, Any], ...] = (
     },
 )
 
-# Anderson (2012, Cornell) GRI ln-ln elasticities and USALI GOP flow-through
-GRI_BASE_SCORE: float = 86.0
-GRI_TARGET_SCORE: float = 88.0
+# Unified guest adoption & AI autonomy reference assumptions (pre-fixed)
+GUEST_ADOPTION_RATE_DEFAULT: float = 0.35
+ALPHA_AI_REF: float = 0.65
+
+# Mechanistic ΔGRI scale (no review gating) and Anderson (2012) elasticities
+GRI_POS_SHARE: float = 0.85
+GRI_POS_SCORE: float = 95.0
+GRI_NEG_SHARE: float = 0.15
+GRI_NEG_SCORE: float = 35.0
+GRI_RECOVERED_SCORE: float = 82.0
+GRI_DETECT_RATE_DEFAULT: float = 0.50
+GRI_RECOVER_REF_DEFAULT: float = 0.60
+GRI_BASE_SCORE: float = GRI_POS_SHARE * GRI_POS_SCORE + GRI_NEG_SHARE * GRI_NEG_SCORE
+
 ANDERSON_BETA_ADR: float = 0.89
 ANDERSON_BETA_OCC: float = 0.54
 GOP_MARGIN_ADR: float = 0.80
 GOP_MARGIN_OCC: float = 0.60
 S1_REPUTATION_CAPTURE_SHARE: float = 0.50
 
-# OTA channel disintermediation
+# OTA channel disintermediation (coupled to guest_adoption_rate)
 OTA_CHANNEL_SHARE: float = 0.40
-OTA_SHIFT_RATE: float = 0.085
+OTA_REPEAT_DIRECT_CONVERSION: float = 0.24
 OTA_GROSS_COMMISSION: float = 0.18
 ACQUIRING_COST_RATE: float = 0.015
 LOYALTY_COST_RATE: float = 0.030
 
 # Ancillary upsell (Scenario 1 digital vs Scenario 2-3 digital + kiosks)
-ANCILLARY_S1_PENETRATION: float = 0.38
 ANCILLARY_S1_UPLIFT_RUB: float = 160.0
 ANCILLARY_S1_GOP_MARGIN: float = 0.48
-ANCILLARY_S2_PENETRATION: float = 0.50
+ANCILLARY_S2_KIOSK_INCREMENT_MAX: float = 0.65
+ANCILLARY_S2_KIOSK_INCREMENT: float = 0.12
 ANCILLARY_S2_UPLIFT_RUB: float = 175.0
 ANCILLARY_S2_GOP_MARGIN: float = 0.50
 
-# Labor optimization & front-desk turnover reduction
-LABOR_FTE_SAVED: int = 73
+# Bottom-up labor optimization & remaining-headcount turnover reduction
+ROUTINE_DESK_REQUESTS_PER_ROOM_DAY: float = 3.0
+AVG_HANDLING_MINUTES_SAVED: float = 4.0
+PRODUCTIVE_HOURS_PER_FTE_YEAR: float = 1850.0
+MAX_ROUTINE_HEADCOUNT_SHARE: float = 0.35
 LABOR_MONTHLY_COST_RUB: float = 65_000.0
 FRONT_DESK_HEADCOUNT: int = 336
 BASE_TURNOVER_RATE: float = 0.80
 TURNOVER_REDUCTION_RATE: float = 0.35
 REPLACEMENT_COST_RUB: float = 302_000.0
 
-# Smart HVAC norms from agent_16 (network 11,000-room physical base)
+# Commercial channel overlap haircut (expert assumption, not empirical)
+OVERLAP_HAIRCUT_DEFAULT: float = 0.15
+
+# Assumption bands derived strictly from causal chain parameter ranges
+ASSUMPTION_PROFILES: dict[str, dict[str, float]] = {
+    "pessimistic": {
+        "guest_adoption_rate": 0.25,
+        "alpha_ai": 0.50,
+        "p_detect": 0.45,
+        "p_recover_ref": 0.50,
+        "k_ru": 0.25,
+        "k_labor": 0.50,
+        "overlap_haircut": 0.25,
+    },
+    "base": {
+        "guest_adoption_rate": 0.35,
+        "alpha_ai": 0.65,
+        "p_detect": 0.50,
+        "p_recover_ref": 0.60,
+        "k_ru": 0.50,
+        "k_labor": 1.00,
+        "overlap_haircut": 0.15,
+    },
+    "optimistic": {
+        "guest_adoption_rate": 0.50,
+        "alpha_ai": 0.75,
+        "p_detect": 0.60,
+        "p_recover_ref": 0.70,
+        "k_ru": 0.75,
+        "k_labor": 1.00,
+        "overlap_haircut": 0.10,
+    },
+}
+
+# Smart HVAC norms (network 11,000-room physical base)
 HVAC_ELIGIBLE_ROOMS_DEFAULT: int = 6_500
 HVAC_ELIGIBLE_HOTELS_DEFAULT: int = 26
 HVAC_HEAT_BASE_NETWORK_GCAL: float = 46_550.0
@@ -142,7 +195,7 @@ KIOSKS_PER_HOTEL: int = 2
 KIOSK_UNIT_CAPEX_MLN: float = 1.15
 KIOSK_ANNUAL_OPEX_MLN: float = 8.20
 
-# GPU cluster BOM and Cloud API tokenomics (agent_11 topology + 67.4% occupancy)
+# GPU cluster BOM and Cloud API tokenomics (67.4% occupancy)
 GPU_CONTACTS_PER_OCCUPIED_ROOM_DAY: float = 6.0
 GPU_TURNS_PER_CONTACT: float = 3.5
 GPU_CACHE_HIT_RATE_DEFAULT: float = 0.60
@@ -260,6 +313,13 @@ def _require_finite_float(
     return fval
 
 
+def _require_bool(value: Any, name: str) -> bool:
+    """Validate a strict boolean argument."""
+    if not isinstance(value, bool):
+        raise ValueError(f"{name} must be a boolean, got {type(value).__name__}")
+    return value
+
+
 # ---------------------------------------------------------------------------
 # Core Building Blocks
 # ---------------------------------------------------------------------------
@@ -324,7 +384,7 @@ def compute_hvac_model(
     eligible_rooms: int = HVAC_ELIGIBLE_ROOMS_DEFAULT,
     eligible_hotels: int | None = None,
 ) -> dict[str, Any]:
-    """Calculate Smart HVAC energy savings, Scope 1/2 CO2 reduction, and honest CAPEX.
+    """Calculate Smart HVAC energy savings, Scope 1/2 CO2 reduction, CAPEX, and payback.
 
     Restricted by default to the 6,500 fan-coil/BMS rooms across 26 hotels, excluding
     legacy 1970s central-riser buildings (such as GK Cosmos VDNH).
@@ -379,6 +439,11 @@ def compute_hvac_model(
     gateways_capex_mln = hotels_count * HVAC_BMS_GATEWAY_CAPEX_RUB / 1_000_000.0
     capex_mln = rooms_capex_mln + gateways_capex_mln
 
+    net_savings_mln = total_savings_mln - HVAC_ANNUAL_OPEX_MLN
+    payback_years: float | None = (
+        capex_mln / net_savings_mln if net_savings_mln > 0.0 else None
+    )
+
     return {
         "total_network_rooms": COSMOS_ROOMS,
         "eligible_rooms": rooms,
@@ -398,6 +463,8 @@ def compute_hvac_model(
         "elec_savings_mln": elec_savings_mln,
         "total_savings_mln": total_savings_mln,
         "hvac_ebitda_mln": total_savings_mln,
+        "net_savings_mln": net_savings_mln,
+        "payback_years": payback_years,
         "co2_scope1_tons": co2_scope1_tons,
         "co2_scope2_heat_tons": co2_scope2_heat_tons,
         "co2_scope2_elec_tons": co2_scope2_elec_tons,
@@ -558,19 +625,116 @@ def compute_partner_synergy() -> dict[str, Any]:
     }
 
 
+def derive_delta_gri(
+    guest_adoption_rate: float = GUEST_ADOPTION_RATE_DEFAULT,
+    alpha_ai: float = ALPHA_AI_REF,
+    p_detect: float = GRI_DETECT_RATE_DEFAULT,
+    p_recover_ref: float = GRI_RECOVER_REF_DEFAULT,
+    delta_gri_override: float | None = None,
+) -> dict[str, Any]:
+    """Derive ΔGRI purely from in-stay Golden 15 Minutes service recovery (no review gating).
+
+    When ``delta_gri_override`` is provided, it is returned directly without extra
+    multiplication by ``alpha_ai`` or ``guest_adoption_rate``.
+    """
+    adoption_val = _require_finite_float(
+        guest_adoption_rate, "guest_adoption_rate", min_value=0.0, max_value=1.0
+    )
+    alpha_val = _require_finite_float(alpha_ai, "alpha_ai", min_value=0.0, max_value=1.0)
+    p_detect_val = _require_finite_float(p_detect, "p_detect", min_value=0.0, max_value=1.0)
+    p_recover_ref_val = _require_finite_float(
+        p_recover_ref, "p_recover_ref", min_value=0.0, max_value=1.0
+    )
+
+    gri_base = GRI_POS_SHARE * GRI_POS_SCORE + GRI_NEG_SHARE * GRI_NEG_SCORE
+    alpha_scale = min(1.0, alpha_val / ALPHA_AI_REF)
+    p_recover = p_recover_ref_val * alpha_scale
+
+    if delta_gri_override is not None:
+        delta_gri_pp = _require_finite_float(
+            delta_gri_override,
+            "delta_gri_override",
+            min_value=0.0,
+            max_value=100.0 - gri_base,
+        )
+        is_override = True
+    else:
+        delta_gri_pp = (
+            GRI_NEG_SHARE
+            * adoption_val
+            * p_detect_val
+            * p_recover
+            * (GRI_RECOVERED_SCORE - GRI_NEG_SCORE)
+        )
+        is_override = False
+
+    gri_target = gri_base + delta_gri_pp
+    return {
+        "gri_base": gri_base,
+        "gri_target": gri_target,
+        "delta_gri_pp": delta_gri_pp,
+        "guest_adoption_rate": adoption_val,
+        "alpha_ai": alpha_val,
+        "alpha_scale": alpha_scale,
+        "p_detect": p_detect_val,
+        "p_recover_ref": p_recover_ref_val,
+        "p_recover": p_recover,
+        "gri_pos_share": GRI_POS_SHARE,
+        "gri_pos_score": GRI_POS_SCORE,
+        "gri_neg_share": GRI_NEG_SHARE,
+        "gri_neg_score": GRI_NEG_SCORE,
+        "gri_recovered_score": GRI_RECOVERED_SCORE,
+        "is_override": is_override,
+        "review_gating_excluded": True,
+    }
+
+
 def compute_drivers(
     k_ru: float = 0.50,
     eligible_hvac_rooms: int = HVAC_ELIGIBLE_ROOMS_DEFAULT,
     eligible_hvac_hotels: int | None = None,
+    guest_adoption_rate: float = GUEST_ADOPTION_RATE_DEFAULT,
+    alpha_ai: float = ALPHA_AI_REF,
+    p_detect: float = GRI_DETECT_RATE_DEFAULT,
+    p_recover_ref: float = GRI_RECOVER_REF_DEFAULT,
+    k_labor: float = 1.0,
+    overlap_haircut: float = OVERLAP_HAIRCUT_DEFAULT,
+    delta_gri_override: float | None = None,
+    haircut_include_labor: bool = False,
 ) -> dict[str, Any]:
-    """Compute all operational, econometric, ESG, and GPU drivers from base assumptions."""
+    """Compute all operational, econometric, ESG, and GPU drivers from unified assumptions."""
     k_ru_val = _require_finite_float(k_ru, "k_ru", min_value=0.0, max_value=2.0)
+    adoption_val = _require_finite_float(
+        guest_adoption_rate, "guest_adoption_rate", min_value=0.0, max_value=1.0
+    )
+    alpha_val = _require_finite_float(alpha_ai, "alpha_ai", min_value=0.0, max_value=1.0)
+    p_detect_val = _require_finite_float(p_detect, "p_detect", min_value=0.0, max_value=1.0)
+    p_recover_ref_val = _require_finite_float(
+        p_recover_ref, "p_recover_ref", min_value=0.0, max_value=1.0
+    )
+    k_labor_val = _require_finite_float(k_labor, "k_labor", min_value=0.0, max_value=1.0)
+    haircut_val = _require_finite_float(
+        overlap_haircut, "overlap_haircut", min_value=0.0, max_value=1.0
+    )
+    haircut_labor_flag = _require_bool(haircut_include_labor, "haircut_include_labor")
+
     base = get_cosmos_2025_base()
     occupied_nights = float(base["occupied_room_nights"])
     base_room_revenue_mln = float(base["base_room_revenue_mln"])
 
-    # 1. Anderson (Cornell ln-ln) reputation effect + USALI GOP flow-through
-    rel_gri = (GRI_TARGET_SCORE / GRI_BASE_SCORE) - 1.0
+    # 1. Mechanistic ΔGRI -> Anderson (Cornell ln-ln) reputation effect + USALI GOP flow-through
+    gri_info = derive_delta_gri(
+        guest_adoption_rate=adoption_val,
+        alpha_ai=alpha_val,
+        p_detect=p_detect_val,
+        p_recover_ref=p_recover_ref_val,
+        delta_gri_override=delta_gri_override,
+    )
+    gri_base = float(gri_info["gri_base"])
+    gri_target = float(gri_info["gri_target"])
+    delta_gri_pp = float(gri_info["delta_gri_pp"])
+
+    rel_gri = (gri_target / gri_base) - 1.0
     delta_adr = (1.0 + rel_gri) ** (ANDERSON_BETA_ADR * k_ru_val) - 1.0
     delta_occ = (1.0 + rel_gri) ** (ANDERSON_BETA_OCC * k_ru_val) - 1.0
     delta_revpar = (1.0 + delta_adr) * (1.0 + delta_occ) - 1.0
@@ -585,8 +749,9 @@ def compute_drivers(
     reputation_ebitda_s1_mln = S1_REPUTATION_CAPTURE_SHARE * reputation_ebitda_full_mln
 
     reputation_anderson = {
-        "gri_base": GRI_BASE_SCORE,
-        "gri_target": GRI_TARGET_SCORE,
+        "gri_base": gri_base,
+        "gri_target": gri_target,
+        "delta_gri_pp": delta_gri_pp,
         "rel_gri": rel_gri,
         "beta_adr": ANDERSON_BETA_ADR,
         "beta_occ": ANDERSON_BETA_OCC,
@@ -602,18 +767,22 @@ def compute_drivers(
         "reputation_ebitda_full_mln": reputation_ebitda_full_mln,
         "s1_capture_share": S1_REPUTATION_CAPTURE_SHARE,
         "reputation_ebitda_s1_mln": reputation_ebitda_s1_mln,
+        "gri_derivation": gri_info,
     }
 
-    # 2. OTA channel disintermediation
+    # 2. OTA channel disintermediation (coupled to guest_adoption_rate)
     net_comm_rate = OTA_GROSS_COMMISSION - ACQUIRING_COST_RATE - LOYALTY_COST_RATE
     savings_per_night_rub = COSMOS_ADR_RUB * net_comm_rate
     ota_nights = occupied_nights * OTA_CHANNEL_SHARE
-    shifted_nights = ota_nights * OTA_SHIFT_RATE
+    ota_shift_rate = adoption_val * OTA_REPEAT_DIRECT_CONVERSION
+    shifted_nights = ota_nights * ota_shift_rate
     ota_ebitda_mln = shifted_nights * savings_per_night_rub / 1_000_000.0
 
     ota_channel_shift = {
         "ota_share": OTA_CHANNEL_SHARE,
-        "shift_rate": OTA_SHIFT_RATE,
+        "guest_adoption_rate": adoption_val,
+        "repeat_direct_conversion": OTA_REPEAT_DIRECT_CONVERSION,
+        "shift_rate": ota_shift_rate,
         "ota_commission": OTA_GROSS_COMMISSION,
         "acquiring_cost": ACQUIRING_COST_RATE,
         "loyalty_cost": LOYALTY_COST_RATE,
@@ -625,60 +794,104 @@ def compute_drivers(
         "ota_ebitda_mln": ota_ebitda_mln,
     }
 
-    # 3. Ancillary upsell
+    # 3. Ancillary upsell (coupled to adoption and capped alpha_AI)
+    alpha_cap = min(1.0, alpha_val / ALPHA_AI_REF)
+    s1_penetration = adoption_val
+    s2_penetration = min(
+        ANCILLARY_S2_KIOSK_INCREMENT_MAX,
+        adoption_val + ANCILLARY_S2_KIOSK_INCREMENT,
+    )
     ancillary_s1_mln = (
         occupied_nights
-        * ANCILLARY_S1_PENETRATION
+        * s1_penetration
         * ANCILLARY_S1_UPLIFT_RUB
         * ANCILLARY_S1_GOP_MARGIN
+        * alpha_cap
         / 1_000_000.0
     )
     ancillary_s2_mln = (
         occupied_nights
-        * ANCILLARY_S2_PENETRATION
+        * s2_penetration
         * ANCILLARY_S2_UPLIFT_RUB
         * ANCILLARY_S2_GOP_MARGIN
+        * alpha_cap
         / 1_000_000.0
     )
     ancillary_upsell = {
+        "alpha_scale": alpha_cap,
         "s1": {
-            "penetration": ANCILLARY_S1_PENETRATION,
+            "penetration": s1_penetration,
             "uplift_rub": ANCILLARY_S1_UPLIFT_RUB,
             "gop_margin": ANCILLARY_S1_GOP_MARGIN,
+            "alpha_scale": alpha_cap,
             "ebitda_mln": ancillary_s1_mln,
         },
         "s2_s3": {
-            "penetration": ANCILLARY_S2_PENETRATION,
+            "penetration": s2_penetration,
             "uplift_rub": ANCILLARY_S2_UPLIFT_RUB,
             "gop_margin": ANCILLARY_S2_GOP_MARGIN,
+            "alpha_scale": alpha_cap,
             "ebitda_mln": ancillary_s2_mln,
         },
         "ancillary_s1_mln": ancillary_s1_mln,
         "ancillary_s2_mln": ancillary_s2_mln,
     }
 
-    # 4. Labor FOT & turnover reduction
-    fot_savings_mln = LABOR_FTE_SAVED * LABOR_MONTHLY_COST_RUB * 12.0 / 1_000_000.0
+    # 4. Bottom-up labor FOT & remaining-headcount turnover reduction
+    alpha_for_labor = min(alpha_val, ALPHA_AI_REF)
+    raw_fte_saved = (
+        occupied_nights
+        * ROUTINE_DESK_REQUESTS_PER_ROOM_DAY
+        * (AVG_HANDLING_MINUTES_SAVED / 60.0)
+        * adoption_val
+        * alpha_for_labor
+        / PRODUCTIVE_HOURS_PER_FTE_YEAR
+    )
+    max_shift_fte = float(FRONT_DESK_HEADCOUNT) * MAX_ROUTINE_HEADCOUNT_SHARE
+    effective_fte_saved = min(max_shift_fte, k_labor_val * raw_fte_saved)
+    fot_savings_mln = effective_fte_saved * LABOR_MONTHLY_COST_RUB * 12.0 / 1_000_000.0
+
+    remaining_headcount = float(FRONT_DESK_HEADCOUNT) - effective_fte_saved
     turnover_savings_mln = (
-        FRONT_DESK_HEADCOUNT
+        remaining_headcount
         * BASE_TURNOVER_RATE
         * TURNOVER_REDUCTION_RATE
         * REPLACEMENT_COST_RUB
         / 1_000_000.0
     )
+    total_labor_ebitda_mln = fot_savings_mln + turnover_savings_mln
     labor_and_turnover = {
-        "fte_saved": LABOR_FTE_SAVED,
+        "routine_requests_per_room_day": ROUTINE_DESK_REQUESTS_PER_ROOM_DAY,
+        "avg_handling_minutes_saved": AVG_HANDLING_MINUTES_SAVED,
+        "productive_hours_per_fte_year": PRODUCTIVE_HOURS_PER_FTE_YEAR,
+        "max_routine_headcount_share": MAX_ROUTINE_HEADCOUNT_SHARE,
+        "alpha_for_labor": alpha_for_labor,
+        "k_labor": k_labor_val,
+        "raw_fte_saved": raw_fte_saved,
+        "max_shift_fte": max_shift_fte,
+        "fte_saved": effective_fte_saved,
         "monthly_fte_cost_rub": LABOR_MONTHLY_COST_RUB,
         "fot_savings_mln": fot_savings_mln,
         "front_desk_headcount": FRONT_DESK_HEADCOUNT,
+        "remaining_headcount": remaining_headcount,
         "base_turnover_rate": BASE_TURNOVER_RATE,
         "turnover_reduction_rate": TURNOVER_REDUCTION_RATE,
         "replacement_cost_rub": REPLACEMENT_COST_RUB,
         "turnover_savings_mln": turnover_savings_mln,
-        "total_labor_ebitda_mln": fot_savings_mln + turnover_savings_mln,
+        "total_labor_ebitda_mln": total_labor_ebitda_mln,
     }
 
-    # 5. Smart HVAC, Kiosks, GPU, Partner synergy
+    # 5. Commercial channel overlap haircut
+    haircut_labor_extra = total_labor_ebitda_mln if haircut_labor_flag else 0.0
+    overlap_haircut_s1_mln = -haircut_val * (
+        reputation_ebitda_s1_mln + ota_ebitda_mln + ancillary_s1_mln + haircut_labor_extra
+    )
+    overlap_haircut_s2_mln = -haircut_val * (
+        reputation_ebitda_full_mln + ota_ebitda_mln + ancillary_s2_mln + haircut_labor_extra
+    )
+    overlap_haircut_s3_mln = overlap_haircut_s2_mln
+
+    # 6. Smart HVAC, Kiosks, GPU, Partner synergy
     hvac_model = compute_hvac_model(
         eligible_rooms=eligible_hvac_rooms,
         eligible_hotels=eligible_hvac_hotels,
@@ -688,10 +901,26 @@ def compute_drivers(
     partner_synergy = compute_partner_synergy()
 
     return {
+        "assumptions": {
+            "guest_adoption_rate": adoption_val,
+            "alpha_ai": alpha_val,
+            "p_detect": p_detect_val,
+            "p_recover_ref": p_recover_ref_val,
+            "k_ru": k_ru_val,
+            "k_labor": k_labor_val,
+            "overlap_haircut": haircut_val,
+            "haircut_include_labor": haircut_labor_flag,
+            "delta_gri_override": delta_gri_override,
+        },
         "reputation_anderson": reputation_anderson,
         "ota_channel_shift": ota_channel_shift,
         "ancillary_upsell": ancillary_upsell,
         "labor_and_turnover": labor_and_turnover,
+        "overlap_haircut_rate": haircut_val,
+        "haircut_include_labor": haircut_labor_flag,
+        "overlap_haircut_s1_mln": overlap_haircut_s1_mln,
+        "overlap_haircut_s2_mln": overlap_haircut_s2_mln,
+        "overlap_haircut_s3_mln": overlap_haircut_s3_mln,
         "hvac_model": hvac_model,
         "kiosk_capex": kiosk_capex,
         "gpu_tokenomics": gpu_tokenomics,
@@ -818,21 +1047,18 @@ def _build_monthly_capex_schedule(
     """Distribute scenario CAPEX cleanly across Month 0 and rollout months 1..18."""
     schedule: dict[int, float] = {}
 
-    # Phase 0 IT Core starts at t=0; Phases 1-3 at their phase start months (4, 7, 13)
     for phase in phases:
         p_idx = int(phase["phase"])
         capex = float(phase["capex_mln"])
         target_month = 0 if p_idx == 0 else int(phase["start_month"])
         schedule[target_month] = schedule.get(target_month, 0.0) + capex
 
-    # Kiosks & Smart HVAC deploy uniformly across Months 4..18 (15 months)
     if include_hardware:
         hw_months = HARDWARE_DEPLOY_END_MONTH - HARDWARE_DEPLOY_START_MONTH + 1
         monthly_hw_tranche = (kiosk_capex_mln + hvac_capex_mln) / float(hw_months)
         for month in range(HARDWARE_DEPLOY_START_MONTH, HARDWARE_DEPLOY_END_MONTH + 1):
             schedule[month] = schedule.get(month, 0.0) + monthly_hw_tranche
 
-    # Sovereign GPU cluster 12x L40S and partner API gateways deploy at Month 7 (Phase 2 start)
     if include_s3_infra:
         schedule[S3_INFRA_ACTIVATION_MONTH] = (
             schedule.get(S3_INFRA_ACTIVATION_MONTH, 0.0)
@@ -853,6 +1079,7 @@ def _build_scenario_result(
     ebitda_breakdown_mln: dict[str, float],
     capex_schedule: dict[int, float],
     discount_rate: float,
+    stabilization_lag_months: int = STABILIZATION_LAG_MONTHS,
     partner_ecosystem_gmv_mln: float = 0.0,
     pre_m7_gross_ebitda_mln: float | None = None,
     pre_m7_opex_mln: float | None = None,
@@ -863,11 +1090,9 @@ def _build_scenario_result(
     opex_mln = sum(opex_breakdown_mln.values())
     gross_ebitda_mln = sum(ebitda_breakdown_mln.values())
     net_cf_runrate_mln = gross_ebitda_mln - opex_mln
-    if net_cf_runrate_mln <= 0.0:
-        raise ValueError(
-            f"Scenario {scenario_id} net_cf_runrate_mln must be positive, got {net_cf_runrate_mln}"
-        )
-    payback_runrate_months = capex_mln / net_cf_runrate_mln * 12.0
+    payback_runrate_months: float | None = (
+        capex_mln / net_cf_runrate_mln * 12.0 if net_cf_runrate_mln > 0.0 else None
+    )
 
     monthly_rate = (1.0 + discount_rate) ** (1.0 / 12.0) - 1.0
     monthly_cashflows: list[dict[str, Any]] = []
@@ -882,7 +1107,11 @@ def _build_scenario_result(
             rev_m = 0.0
             opex_m = 0.0
         else:
-            active_rooms = _effective_active_rooms(month, phases)
+            active_rooms = _effective_active_rooms(
+                month,
+                phases,
+                stabilization_lag_months=stabilization_lag_months,
+            )
             rollout_share = active_rooms / float(COSMOS_ROOMS)
             if (
                 pre_m7_gross_ebitda_mln is not None
@@ -927,8 +1156,15 @@ def _build_scenario_result(
         )
 
     npv_3y_mln = compute_npv_mln(raw_cfs, discount_rate=discount_rate)
-    irr_annual_pct = compute_irr_annual_pct(raw_cfs)
-    payback_calendar_months = compute_calendar_payback_months(raw_cfs)
+    try:
+        irr_annual_pct: float | None = compute_irr_annual_pct(raw_cfs)
+    except ValueError:
+        irr_annual_pct = None
+
+    try:
+        payback_calendar_months: float | None = compute_calendar_payback_months(raw_cfs)
+    except ValueError:
+        payback_calendar_months = None
 
     return {
         "id": scenario_id,
@@ -956,6 +1192,7 @@ def _build_all_scenarios(
     phases: list[dict[str, Any]],
     drivers: dict[str, Any],
     discount_rate: float,
+    stabilization_lag_months: int = STABILIZATION_LAG_MONTHS,
 ) -> dict[str, dict[str, Any]]:
     """Build Scenarios s1, s2, and s3 strictly from computed drivers and phase CAPEX."""
     it_core_capex_mln = sum(float(p["capex_mln"]) for p in phases)
@@ -968,15 +1205,22 @@ def _build_all_scenarios(
     gpu = drivers["gpu_tokenomics"]
     partner = drivers["partner_synergy"]
 
+    cloud_llm_opex_mln = float(gpu["cloud_annual_mln"])
+    platform_support_opex_mln = IT_CORE_ANNUAL_OPEX_MLN - cloud_llm_opex_mln
+
     # Scenario 1: IT Core (no kiosks, no Smart HVAC)
     s1_capex = {"it_core_platform": it_core_capex_mln}
-    s1_opex = {"it_core_cloud_and_support": IT_CORE_ANNUAL_OPEX_MLN}
+    s1_opex = {
+        "cloud_llm_api_rf": cloud_llm_opex_mln,
+        "platform_support_24_7": platform_support_opex_mln,
+    }
     s1_ebitda = {
         "reputation": float(rep["reputation_ebitda_s1_mln"]),
         "ota_shift": float(ota["ota_ebitda_mln"]),
         "ancillary": float(anc["ancillary_s1_mln"]),
         "fot_optimization": float(labor["fot_savings_mln"]),
         "turnover_reduction": float(labor["turnover_savings_mln"]),
+        "overlap_haircut": float(drivers["overlap_haircut_s1_mln"]),
     }
     s1_sched = _build_monthly_capex_schedule(
         phases,
@@ -996,6 +1240,7 @@ def _build_all_scenarios(
         ebitda_breakdown_mln=s1_ebitda,
         capex_schedule=s1_sched,
         discount_rate=discount_rate,
+        stabilization_lag_months=stabilization_lag_months,
         partner_ecosystem_gmv_mln=0.0,
     )
 
@@ -1006,7 +1251,8 @@ def _build_all_scenarios(
         "smart_hvac_6500_rooms": float(hvac["capex_mln"]),
     }
     s2_opex = {
-        "it_core_cloud_and_support": IT_CORE_ANNUAL_OPEX_MLN,
+        "cloud_llm_api_rf": cloud_llm_opex_mln,
+        "platform_support_24_7": platform_support_opex_mln,
         "kiosks_maintenance": float(kiosks["opex_mln"]),
         "smart_hvac_telemetry_sla": float(hvac["opex_mln"]),
     }
@@ -1017,6 +1263,7 @@ def _build_all_scenarios(
         "fot_optimization": float(labor["fot_savings_mln"]),
         "turnover_reduction": float(labor["turnover_savings_mln"]),
         "smart_hvac": float(hvac["total_savings_mln"]),
+        "overlap_haircut": float(drivers["overlap_haircut_s2_mln"]),
     }
     s2_sched = _build_monthly_capex_schedule(
         phases,
@@ -1036,6 +1283,7 @@ def _build_all_scenarios(
         ebitda_breakdown_mln=s2_ebitda,
         capex_schedule=s2_sched,
         discount_rate=discount_rate,
+        stabilization_lag_months=stabilization_lag_months,
         partner_ecosystem_gmv_mln=0.0,
     )
 
@@ -1073,6 +1321,7 @@ def _build_all_scenarios(
         ebitda_breakdown_mln=s3_ebitda,
         capex_schedule=s3_sched,
         discount_rate=discount_rate,
+        stabilization_lag_months=stabilization_lag_months,
         partner_ecosystem_gmv_mln=float(partner["partner_ecosystem_gmv_mln"]),
         pre_m7_gross_ebitda_mln=float(s2["gross_ebitda_mln"]),
         pre_m7_opex_mln=float(s2["opex_mln"]),
@@ -1082,11 +1331,209 @@ def _build_all_scenarios(
     return {"s1": s1, "s2": s2, "s3": s3}
 
 
+def _scenario_summary_entry(scen: dict[str, Any]) -> dict[str, Any]:
+    """Extract compact financial summary metrics from a built scenario dict."""
+    return {
+        "gross_ebitda_mln": float(scen["gross_ebitda_mln"]),
+        "opex_mln": float(scen["opex_mln"]),
+        "net_cf_runrate_mln": float(scen["net_cf_runrate_mln"]),
+        "npv_3y_mln": float(scen["npv_3y_mln"]),
+        "irr_annual_pct": (
+            float(scen["irr_annual_pct"]) if scen["irr_annual_pct"] is not None else None
+        ),
+        "payback_calendar_months": (
+            float(scen["payback_calendar_months"])
+            if scen["payback_calendar_months"] is not None
+            else None
+        ),
+        "payback_runrate_months": (
+            float(scen["payback_runrate_months"])
+            if scen["payback_runrate_months"] is not None
+            else None
+        ),
+    }
+
+
+def _solve_breakeven_for_profile(
+    *,
+    phases: list[dict[str, Any]],
+    k_ru: float,
+    discount_rate: float,
+    guest_adoption_rate: float,
+    alpha_ai: float,
+    k_labor: float,
+    overlap_haircut: float,
+    haircut_include_labor: bool,
+    stabilization_lag_months: int,
+    max_delta_gri_pp: float,
+) -> dict[str, Any]:
+    """Solve break-even ΔGRI (NPV_3Y = 0) per scenario for a fixed parameter profile."""
+
+    def _run_at_delta_gri(delta_gri_val: float) -> dict[str, dict[str, Any]]:
+        drivers = compute_drivers(
+            k_ru=k_ru,
+            guest_adoption_rate=guest_adoption_rate,
+            alpha_ai=alpha_ai,
+            k_labor=k_labor,
+            overlap_haircut=overlap_haircut,
+            delta_gri_override=delta_gri_val,
+            haircut_include_labor=haircut_include_labor,
+        )
+        return _build_all_scenarios(
+            phases=phases,
+            drivers=drivers,
+            discount_rate=discount_rate,
+            stabilization_lag_months=stabilization_lag_months,
+        )
+
+    scens_zero = _run_at_delta_gri(0.0)
+    scens_max = _run_at_delta_gri(max_delta_gri_pp)
+    per_scenario: dict[str, Any] = {}
+
+    for scen_id in ("s1", "s2", "s3"):
+        npv_zero = float(scens_zero[scen_id]["npv_3y_mln"])
+        npv_max = float(scens_max[scen_id]["npv_3y_mln"])
+        if npv_zero >= 0.0:
+            be_pp: float | None = 0.0
+            gri_be: float | None = GRI_BASE_SCORE
+            npv_at_be: float | None = npv_zero
+            already_profitable = True
+        elif k_ru == 0.0 or npv_max < 0.0:
+            be_pp = None
+            gri_be = None
+            npv_at_be = None
+            already_profitable = False
+        else:
+            lo = 0.0
+            hi = max_delta_gri_pp
+            for _ in range(80):
+                mid = 0.5 * (lo + hi)
+                npv_mid = float(_run_at_delta_gri(mid)[scen_id]["npv_3y_mln"])
+                if npv_mid < 0.0:
+                    lo = mid
+                else:
+                    hi = mid
+            be_pp = 0.5 * (lo + hi)
+            gri_be = GRI_BASE_SCORE + be_pp
+            npv_at_be = float(_run_at_delta_gri(be_pp)[scen_id]["npv_3y_mln"])
+            already_profitable = False
+
+        per_scenario[scen_id] = {
+            "npv_at_zero_delta_gri_mln": npv_zero,
+            "already_profitable_at_zero": already_profitable,
+            "breakeven_delta_gri_pp": be_pp,
+            "gri_target_breakeven": gri_be,
+            "npv_at_breakeven_mln": npv_at_be,
+        }
+
+    return {
+        "parameters": {
+            "k_ru": k_ru,
+            "discount_rate": discount_rate,
+            "guest_adoption_rate": guest_adoption_rate,
+            "alpha_ai": alpha_ai,
+            "k_labor": k_labor,
+            "overlap_haircut": overlap_haircut,
+            "haircut_include_labor": haircut_include_labor,
+            "stabilization_lag_months": stabilization_lag_months,
+        },
+        "scenarios": per_scenario,
+    }
+
+
+def compute_breakeven_delta_gri(
+    k_ru: float = 0.50,
+    discount_rate: float = DEFAULT_DISCOUNT_RATE,
+    guest_adoption_rate: float = GUEST_ADOPTION_RATE_DEFAULT,
+    alpha_ai: float = ALPHA_AI_REF,
+    k_labor: float = 1.0,
+    overlap_haircut: float = OVERLAP_HAIRCUT_DEFAULT,
+    haircut_include_labor: bool = False,
+    stabilization_lag_months: int = STABILIZATION_LAG_MONTHS,
+    max_delta_gri_pp: float = 14.0,
+) -> dict[str, Any]:
+    """Compute break-even ΔGRI (NPV_3Y = 0) across scenarios and stress profiles."""
+    k_ru_val = _require_finite_float(k_ru, "k_ru", min_value=0.0, max_value=2.0)
+    r_val = _require_finite_float(discount_rate, "discount_rate", min_value=0.0, max_value=0.99)
+    adoption_val = _require_finite_float(
+        guest_adoption_rate, "guest_adoption_rate", min_value=0.0, max_value=1.0
+    )
+    alpha_val = _require_finite_float(alpha_ai, "alpha_ai", min_value=0.0, max_value=1.0)
+    k_labor_val = _require_finite_float(k_labor, "k_labor", min_value=0.0, max_value=1.0)
+    haircut_val = _require_finite_float(
+        overlap_haircut, "overlap_haircut", min_value=0.0, max_value=1.0
+    )
+    haircut_labor_flag = _require_bool(haircut_include_labor, "haircut_include_labor")
+    lag_val = _require_non_bool_int(
+        stabilization_lag_months, "stabilization_lag_months", min_value=0, max_value=12
+    )
+    max_pp_val = _require_finite_float(
+        max_delta_gri_pp,
+        "max_delta_gri_pp",
+        min_value=0.0,
+        max_value=100.0 - GRI_BASE_SCORE,
+        strict_min=True,
+    )
+
+    phases = get_roadmap_phases()
+    base_be = _solve_breakeven_for_profile(
+        phases=phases,
+        k_ru=k_ru_val,
+        discount_rate=r_val,
+        guest_adoption_rate=adoption_val,
+        alpha_ai=alpha_val,
+        k_labor=k_labor_val,
+        overlap_haircut=haircut_val,
+        haircut_include_labor=haircut_labor_flag,
+        stabilization_lag_months=lag_val,
+        max_delta_gri_pp=max_pp_val,
+    )
+
+    pess = ASSUMPTION_PROFILES["pessimistic"]
+    stress_pessimistic = _solve_breakeven_for_profile(
+        phases=phases,
+        k_ru=pess["k_ru"],
+        discount_rate=r_val,
+        guest_adoption_rate=pess["guest_adoption_rate"],
+        alpha_ai=pess["alpha_ai"],
+        k_labor=pess["k_labor"],
+        overlap_haircut=pess["overlap_haircut"],
+        haircut_include_labor=False,
+        stabilization_lag_months=lag_val,
+        max_delta_gri_pp=max_pp_val,
+    )
+    stress_zero_labor = _solve_breakeven_for_profile(
+        phases=phases,
+        k_ru=pess["k_ru"],
+        discount_rate=r_val,
+        guest_adoption_rate=pess["guest_adoption_rate"],
+        alpha_ai=pess["alpha_ai"],
+        k_labor=0.0,
+        overlap_haircut=pess["overlap_haircut"],
+        haircut_include_labor=False,
+        stabilization_lag_months=lag_val,
+        max_delta_gri_pp=max_pp_val,
+    )
+
+    return {
+        **base_be,
+        "stress_cases": {
+            "pessimistic_band": stress_pessimistic,
+            "zero_labor_low_comm": stress_zero_labor,
+        },
+    }
+
+
 def compute_sensitivity(
     k_ru_values: tuple[float, ...] = (0.25, 0.50, 0.75),
     discount_rates: tuple[float, ...] = (0.16, 0.18, 0.20),
+    delta_gri_values: tuple[float, ...] = (0.0, 0.5, 1.0, 1.5, 2.0),
+    alpha_ai_values: tuple[float, ...] = (0.50, 0.65, 0.75),
+    k_labor_values: tuple[float, ...] = (0.25, 0.50, 1.00),
+    haircut_values: tuple[float, ...] = (0.10, 0.15, 0.25),
+    stabilization_lag_values: tuple[int, ...] = (1, 2, 4),
 ) -> dict[str, Any]:
-    """Build sensitivity matrix across k_ru and discount_rate for Scenarios 1 and 2."""
+    """Build baseline k_ru x discount_rate matrix plus multi-dimensional stress grids."""
     k_vals = [
         _require_finite_float(k, f"k_ru_values[{i}]", min_value=0.0, max_value=2.0)
         for i, k in enumerate(k_ru_values)
@@ -1095,10 +1542,32 @@ def compute_sensitivity(
         _require_finite_float(r, f"discount_rates[{i}]", min_value=0.0, max_value=0.99)
         for i, r in enumerate(discount_rates)
     ]
+    d_gri_vals = [
+        _require_finite_float(d, f"delta_gri_values[{i}]", min_value=0.0, max_value=14.0)
+        for i, d in enumerate(delta_gri_values)
+    ]
+    a_vals = [
+        _require_finite_float(a, f"alpha_ai_values[{i}]", min_value=0.0, max_value=1.0)
+        for i, a in enumerate(alpha_ai_values)
+    ]
+    kl_vals = [
+        _require_finite_float(kl, f"k_labor_values[{i}]", min_value=0.0, max_value=1.0)
+        for i, kl in enumerate(k_labor_values)
+    ]
+    hc_vals = [
+        _require_finite_float(hc, f"haircut_values[{i}]", min_value=0.0, max_value=1.0)
+        for i, hc in enumerate(haircut_values)
+    ]
+    lag_vals = [
+        _require_non_bool_int(lag, f"stabilization_lag_values[{i}]", min_value=0, max_value=12)
+        for i, lag in enumerate(stabilization_lag_values)
+    ]
+
     phases = get_roadmap_phases()
 
+    # 1. Backward-compatible k_ru x discount_rate matrix for S1 and S2
     records: list[dict[str, Any]] = []
-    matrix: dict[str, dict[str, dict[str, dict[str, float]]]] = {"s1": {}, "s2": {}}
+    matrix: dict[str, dict[str, dict[str, dict[str, Any]]]] = {"s1": {}, "s2": {}}
 
     for k_val in k_vals:
         k_key = f"{k_val:.2f}"
@@ -1113,14 +1582,7 @@ def compute_sensitivity(
                 discount_rate=r_val,
             )
             for scen_id in ("s1", "s2"):
-                scen = scenarios[scen_id]
-                entry = {
-                    "gross_ebitda_mln": float(scen["gross_ebitda_mln"]),
-                    "net_cf_runrate_mln": float(scen["net_cf_runrate_mln"]),
-                    "npv_3y_mln": float(scen["npv_3y_mln"]),
-                    "irr_annual_pct": float(scen["irr_annual_pct"]),
-                    "payback_calendar_months": float(scen["payback_calendar_months"]),
-                }
+                entry = _scenario_summary_entry(scenarios[scen_id])
                 matrix[scen_id][k_key][r_key] = entry
                 records.append(
                     {
@@ -1131,30 +1593,229 @@ def compute_sensitivity(
                     }
                 )
 
+    # 2. Exogenous stress grid: ΔGRI x α_AI (override ΔGRI is NOT re-scaled by α_AI)
+    ga_grid: dict[str, dict[str, dict[str, dict[str, Any]]]] = {"s1": {}, "s2": {}, "s3": {}}
+    ga_records: list[dict[str, Any]] = []
+    for d_val in d_gri_vals:
+        d_key = f"{d_val:.1f}"
+        for scen_id in ("s1", "s2", "s3"):
+            ga_grid[scen_id][d_key] = {}
+        for a_val in a_vals:
+            a_key = f"{a_val:.2f}"
+            drivers = compute_drivers(alpha_ai=a_val, delta_gri_override=d_val)
+            scenarios = _build_all_scenarios(
+                phases=phases,
+                drivers=drivers,
+                discount_rate=DEFAULT_DISCOUNT_RATE,
+            )
+            for scen_id in ("s1", "s2", "s3"):
+                entry = _scenario_summary_entry(scenarios[scen_id])
+                ga_grid[scen_id][d_key][a_key] = entry
+                ga_records.append(
+                    {
+                        "scenario": scen_id,
+                        "delta_gri_pp": d_val,
+                        "alpha_ai": a_val,
+                        **entry,
+                    }
+                )
+
+    # 3. Exogenous stress grid: ΔGRI x k_labor (including ΔGRI=0.0 at k_labor=1.00)
+    gk_grid: dict[str, dict[str, dict[str, dict[str, Any]]]] = {"s1": {}, "s2": {}, "s3": {}}
+    gk_records: list[dict[str, Any]] = []
+    for d_val in d_gri_vals:
+        d_key = f"{d_val:.1f}"
+        for scen_id in ("s1", "s2", "s3"):
+            gk_grid[scen_id][d_key] = {}
+        for kl_val in kl_vals:
+            kl_key = f"{kl_val:.2f}"
+            drivers = compute_drivers(k_labor=kl_val, delta_gri_override=d_val)
+            scenarios = _build_all_scenarios(
+                phases=phases,
+                drivers=drivers,
+                discount_rate=DEFAULT_DISCOUNT_RATE,
+            )
+            for scen_id in ("s1", "s2", "s3"):
+                entry = _scenario_summary_entry(scenarios[scen_id])
+                gk_grid[scen_id][d_key][kl_key] = entry
+                gk_records.append(
+                    {
+                        "scenario": scen_id,
+                        "delta_gri_pp": d_val,
+                        "k_labor": kl_val,
+                        **entry,
+                    }
+                )
+
+    # 4. Overlap haircut sensitivity (commercial-only and include-labor stress)
+    hc_comm: dict[str, dict[str, dict[str, Any]]] = {"s1": {}, "s2": {}, "s3": {}}
+    hc_labor: dict[str, dict[str, dict[str, Any]]] = {"s1": {}, "s2": {}, "s3": {}}
+    for hc_val in hc_vals:
+        hc_key = f"{hc_val:.2f}"
+        for include_labor, target in ((False, hc_comm), (True, hc_labor)):
+            drivers = compute_drivers(
+                overlap_haircut=hc_val,
+                haircut_include_labor=include_labor,
+            )
+            scenarios = _build_all_scenarios(
+                phases=phases,
+                drivers=drivers,
+                discount_rate=DEFAULT_DISCOUNT_RATE,
+            )
+            for scen_id in ("s1", "s2", "s3"):
+                target[scen_id][hc_key] = _scenario_summary_entry(scenarios[scen_id])
+
+    # 5. Stabilization lag sensitivity (1 / 2 / 4 months)
+    lag_grid: dict[str, dict[str, dict[str, Any]]] = {"s1": {}, "s2": {}, "s3": {}}
+    base_drivers = compute_drivers()
+    for lag_val in lag_vals:
+        lag_key = str(lag_val)
+        scenarios = _build_all_scenarios(
+            phases=phases,
+            drivers=base_drivers,
+            discount_rate=DEFAULT_DISCOUNT_RATE,
+            stabilization_lag_months=lag_val,
+        )
+        for scen_id in ("s1", "s2", "s3"):
+            lag_grid[scen_id][lag_key] = _scenario_summary_entry(scenarios[scen_id])
+
     return {
         "k_ru_values": k_vals,
         "discount_rates": r_vals,
         "records": records,
         "s1": matrix["s1"],
         "s2": matrix["s2"],
+        "delta_gri_x_alpha_ai": {
+            "delta_gri_values": d_gri_vals,
+            "alpha_ai_values": a_vals,
+            "records": ga_records,
+            **ga_grid,
+        },
+        "delta_gri_x_k_labor": {
+            "delta_gri_values": d_gri_vals,
+            "k_labor_values": kl_vals,
+            "records": gk_records,
+            **gk_grid,
+        },
+        "overlap_haircut": {
+            "haircut_values": hc_vals,
+            **hc_comm,
+            "include_labor_stress": hc_labor,
+        },
+        "stabilization_lag": {
+            "stabilization_lag_values": lag_vals,
+            **lag_grid,
+        },
     }
+
+
+def _compute_assumption_bands(
+    *,
+    phases: list[dict[str, Any]],
+    discount_rate: float,
+    stabilization_lag_months: int,
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """Compute pessimistic / base / optimistic bands per scenario from ASSUMPTION_PROFILES."""
+    bands_by_scenario: dict[str, dict[str, dict[str, Any]]] = {
+        "s1": {},
+        "s2": {},
+        "s3": {},
+    }
+    for band_name, profile in ASSUMPTION_PROFILES.items():
+        band_drivers = compute_drivers(
+            k_ru=profile["k_ru"],
+            guest_adoption_rate=profile["guest_adoption_rate"],
+            alpha_ai=profile["alpha_ai"],
+            p_detect=profile["p_detect"],
+            p_recover_ref=profile["p_recover_ref"],
+            k_labor=profile["k_labor"],
+            overlap_haircut=profile["overlap_haircut"],
+        )
+        band_scenarios = _build_all_scenarios(
+            phases=phases,
+            drivers=band_drivers,
+            discount_rate=discount_rate,
+            stabilization_lag_months=stabilization_lag_months,
+        )
+        for scen_id in ("s1", "s2", "s3"):
+            bands_by_scenario[scen_id][band_name] = {
+                "profile": dict(profile),
+                "delta_gri_pp": float(band_drivers["reputation_anderson"]["delta_gri_pp"]),
+                "fte_saved": float(band_drivers["labor_and_turnover"]["fte_saved"]),
+                **_scenario_summary_entry(band_scenarios[scen_id]),
+            }
+    return bands_by_scenario
 
 
 def calculate_all_models(
     k_ru: float = 0.50,
     discount_rate: float = DEFAULT_DISCOUNT_RATE,
+    guest_adoption_rate: float = GUEST_ADOPTION_RATE_DEFAULT,
+    alpha_ai: float = ALPHA_AI_REF,
+    p_detect: float = GRI_DETECT_RATE_DEFAULT,
+    p_recover_ref: float = GRI_RECOVER_REF_DEFAULT,
+    k_labor: float = 1.0,
+    overlap_haircut: float = OVERLAP_HAIRCUT_DEFAULT,
+    delta_gri_override: float | None = None,
+    haircut_include_labor: bool = False,
+    stabilization_lag_months: int = STABILIZATION_LAG_MONTHS,
 ) -> dict[str, Any]:
-    """Compute the full financial, econometric, ESG, GPU, and sensitivity model."""
+    """Compute the full financial, econometric, ESG, GPU, break-even, and sensitivity model."""
     k_ru_val = _require_finite_float(k_ru, "k_ru", min_value=0.0, max_value=2.0)
     r_val = _require_finite_float(discount_rate, "discount_rate", min_value=0.0, max_value=0.99)
+    adoption_val = _require_finite_float(
+        guest_adoption_rate, "guest_adoption_rate", min_value=0.0, max_value=1.0
+    )
+    alpha_val = _require_finite_float(alpha_ai, "alpha_ai", min_value=0.0, max_value=1.0)
+    p_detect_val = _require_finite_float(p_detect, "p_detect", min_value=0.0, max_value=1.0)
+    p_recover_ref_val = _require_finite_float(
+        p_recover_ref, "p_recover_ref", min_value=0.0, max_value=1.0
+    )
+    k_labor_val = _require_finite_float(k_labor, "k_labor", min_value=0.0, max_value=1.0)
+    haircut_val = _require_finite_float(
+        overlap_haircut, "overlap_haircut", min_value=0.0, max_value=1.0
+    )
+    haircut_labor_flag = _require_bool(haircut_include_labor, "haircut_include_labor")
+    lag_val = _require_non_bool_int(
+        stabilization_lag_months, "stabilization_lag_months", min_value=0, max_value=12
+    )
 
     cosmos_2025 = get_cosmos_2025_base()
     roadmap_phases = get_roadmap_phases()
-    drivers = compute_drivers(k_ru=k_ru_val)
+    drivers = compute_drivers(
+        k_ru=k_ru_val,
+        guest_adoption_rate=adoption_val,
+        alpha_ai=alpha_val,
+        p_detect=p_detect_val,
+        p_recover_ref=p_recover_ref_val,
+        k_labor=k_labor_val,
+        overlap_haircut=haircut_val,
+        delta_gri_override=delta_gri_override,
+        haircut_include_labor=haircut_labor_flag,
+    )
     scenarios = _build_all_scenarios(
         phases=roadmap_phases,
         drivers=drivers,
         discount_rate=r_val,
+        stabilization_lag_months=lag_val,
+    )
+    bands = _compute_assumption_bands(
+        phases=roadmap_phases,
+        discount_rate=r_val,
+        stabilization_lag_months=lag_val,
+    )
+    for scen_id in ("s1", "s2", "s3"):
+        scenarios[scen_id]["assumption_band"] = bands[scen_id]
+
+    breakeven_delta_gri = compute_breakeven_delta_gri(
+        k_ru=k_ru_val,
+        discount_rate=r_val,
+        guest_adoption_rate=adoption_val,
+        alpha_ai=alpha_val,
+        k_labor=k_labor_val,
+        overlap_haircut=haircut_val,
+        haircut_include_labor=haircut_labor_flag,
+        stabilization_lag_months=lag_val,
     )
     sensitivity = compute_sensitivity()
 
@@ -1164,7 +1825,15 @@ def calculate_all_models(
             "k_ru": k_ru_val,
             "discount_rate": r_val,
             "dcf_horizon_months": DCF_HORIZON_MONTHS,
-            "stabilization_lag_months": STABILIZATION_LAG_MONTHS,
+            "stabilization_lag_months": lag_val,
+            "guest_adoption_rate": adoption_val,
+            "alpha_ai": alpha_val,
+            "p_detect": p_detect_val,
+            "p_recover_ref": p_recover_ref_val,
+            "k_labor": k_labor_val,
+            "overlap_haircut": haircut_val,
+            "haircut_include_labor": haircut_labor_flag,
+            "delta_gri_override": delta_gri_override,
         },
         "cosmos_2025": cosmos_2025,
         "roadmap_phases": roadmap_phases,
@@ -1174,12 +1843,15 @@ def calculate_all_models(
         "gpu_tokenomics": drivers["gpu_tokenomics"],
         "partner_synergy": drivers["partner_synergy"],
         "scenarios": scenarios,
+        "breakeven_delta_gri": breakeven_delta_gri,
         "sensitivity": sensitivity,
     }
 
 
 __all__ = [
+    "ASSUMPTION_PROFILES",
     "calculate_all_models",
+    "compute_breakeven_delta_gri",
     "compute_calendar_payback_months",
     "compute_drivers",
     "compute_gpu_tokenomics",
@@ -1189,6 +1861,7 @@ __all__ = [
     "compute_npv_mln",
     "compute_partner_synergy",
     "compute_sensitivity",
+    "derive_delta_gri",
     "get_cosmos_2025_base",
     "get_roadmap_phases",
 ]

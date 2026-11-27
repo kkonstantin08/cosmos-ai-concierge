@@ -1,4 +1,4 @@
-"""Tests for the unified financial, econometric, ESG, and GPU model (Task 5)."""
+"""Tests for the unified financial, econometric, ESG, and GPU model."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import pytest
 
 from mvp.finance_model import (
     calculate_all_models,
+    compute_breakeven_delta_gri,
     compute_calendar_payback_months,
     compute_drivers,
     compute_gpu_tokenomics,
@@ -17,6 +18,7 @@ from mvp.finance_model import (
     compute_kiosk_model,
     compute_npv_mln,
     compute_sensitivity,
+    derive_delta_gri,
     get_cosmos_2025_base,
     get_roadmap_phases,
 )
@@ -60,17 +62,47 @@ def test_roadmap_phases_exact_totals_and_match_s1_capex() -> None:
     )
 
 
+def test_mechanistic_delta_gri_and_no_review_gating() -> None:
+    """ΔGRI выводится из фиксированной шкалы 86.0 (0.85*95 + 0.15*35) без review gating."""
+    res = derive_delta_gri(
+        guest_adoption_rate=0.35,
+        alpha_ai=0.65,
+        p_detect=0.50,
+        p_recover_ref=0.60,
+    )
+    assert res["gri_base"] == pytest.approx(86.0)
+    assert res["delta_gri_pp"] == pytest.approx(0.15 * 0.35 * 0.50 * 0.60 * (82.0 - 35.0))
+    assert res["gri_target"] == pytest.approx(86.0 + res["delta_gri_pp"])
+    assert res["review_gating_excluded"] is True
+
+    res_hi = derive_delta_gri(
+        guest_adoption_rate=0.35,
+        alpha_ai=0.75,
+        p_detect=0.50,
+        p_recover_ref=0.60,
+    )
+    assert res_hi["delta_gri_pp"] == pytest.approx(res["delta_gri_pp"])
+
+    res_ov1 = derive_delta_gri(alpha_ai=0.50, delta_gri_override=1.0)
+    res_ov2 = derive_delta_gri(alpha_ai=0.75, delta_gri_override=1.0)
+    assert res_ov1["delta_gri_pp"] == pytest.approx(1.0)
+    assert res_ov2["delta_gri_pp"] == pytest.approx(1.0)
+
+
 def test_anderson_reputation_model_and_gop_flow_through() -> None:
     """Verify Cornell ln-ln reputation elasticities with k_ru damping and USALI GOP flow-through."""
     base = get_cosmos_2025_base()
     drivers = compute_drivers(k_ru=0.50)
     rep = drivers["reputation_anderson"]
 
-    rel_gri = (88.0 / 86.0) - 1.0
+    expected_delta_gri = 0.15 * 0.35 * 0.50 * 0.60 * (82.0 - 35.0)
+    rel_gri = ((86.0 + expected_delta_gri) / 86.0) - 1.0
     expected_d_adr = (1.0 + rel_gri) ** (0.89 * 0.50) - 1.0
     expected_d_occ = (1.0 + rel_gri) ** (0.54 * 0.50) - 1.0
     expected_d_revpar = (1.0 + expected_d_adr) * (1.0 + expected_d_occ) - 1.0
 
+    assert rep["delta_gri_pp"] == pytest.approx(expected_delta_gri)
+    assert rep["gri_target"] == pytest.approx(86.0 + expected_delta_gri)
     assert rep["rel_gri"] == pytest.approx(rel_gri)
     assert rep["delta_adr"] == pytest.approx(expected_d_adr)
     assert rep["delta_occ"] == pytest.approx(expected_d_occ)
@@ -88,28 +120,102 @@ def test_anderson_reputation_model_and_gop_flow_through() -> None:
 
 
 def test_ota_ancillary_and_labor_drivers_derived_from_base_inputs() -> None:
-    """Verify OTA shift, ancillary upsell, FOT, and turnover formulas."""
+    """Verify unified adoption-coupled OTA shift, ancillary upsell, FOT, and remaining-staff turnover."""
     base = get_cosmos_2025_base()
     drivers = compute_drivers(k_ru=0.50)
     nights = base["occupied_room_nights"]
 
     ota = drivers["ota_channel_shift"]
+    expected_ota_shift = 0.35 * 0.24
+    assert ota["shift_rate"] == pytest.approx(expected_ota_shift)
     assert ota["net_comm_rate"] == pytest.approx(0.135)
     assert ota["savings_per_night_rub"] == pytest.approx(7_070.0 * 0.135)
-    assert ota["shifted_nights"] == pytest.approx(nights * 0.40 * 0.085)
+    assert ota["shifted_nights"] == pytest.approx(nights * 0.40 * expected_ota_shift)
     assert ota["ota_ebitda_mln"] == pytest.approx(
-        nights * 0.40 * 0.085 * 7_070.0 * 0.135 / 1_000_000.0
+        nights * 0.40 * expected_ota_shift * 7_070.0 * 0.135 / 1_000_000.0
     )
 
     anc = drivers["ancillary_upsell"]
-    assert anc["ancillary_s1_mln"] == pytest.approx(nights * 0.38 * 160.0 * 0.48 / 1_000_000.0)
-    assert anc["ancillary_s2_mln"] == pytest.approx(nights * 0.50 * 175.0 * 0.50 / 1_000_000.0)
+    assert anc["ancillary_s1_mln"] == pytest.approx(nights * 0.35 * 160.0 * 0.48 / 1_000_000.0)
+    assert anc["ancillary_s2_mln"] == pytest.approx(nights * 0.47 * 175.0 * 0.50 / 1_000_000.0)
 
     labor = drivers["labor_and_turnover"]
-    assert labor["fot_savings_mln"] == pytest.approx(73 * 65_000.0 * 12.0 / 1_000_000.0)
+    expected_fte = nights * 3.0 * (4.0 / 60.0) * 0.35 * 0.65 / 1850.0
+    assert labor["fte_saved"] == pytest.approx(expected_fte)
+    assert labor["fot_savings_mln"] == pytest.approx(expected_fte * 65_000.0 * 12.0 / 1_000_000.0)
     assert labor["turnover_savings_mln"] == pytest.approx(
-        336 * 0.80 * 0.35 * 302_000.0 / 1_000_000.0
+        (336.0 - expected_fte) * 0.80 * 0.35 * 302_000.0 / 1_000_000.0
     )
+
+
+def test_bottom_up_fte_remaining_turnover_and_overlap_haircut() -> None:
+    """ФОТ выводится снизу вверх, текучесть считается от (336 - FTE_eff), haircut = 15%."""
+    base = get_cosmos_2025_base()
+    nights = base["occupied_room_nights"]
+    drivers = compute_drivers()
+
+    labor = drivers["labor_and_turnover"]
+    expected_fte = nights * 3.0 * (4.0 / 60.0) * 0.35 * 0.65 / 1850.0
+    assert labor["fte_saved"] == pytest.approx(expected_fte)
+    assert labor["remaining_headcount"] == pytest.approx(336.0 - expected_fte)
+    expected_turnover = (336.0 - expected_fte) * 0.80 * 0.35 * 302_000.0 / 1_000_000.0
+    assert labor["turnover_savings_mln"] == pytest.approx(expected_turnover)
+
+    drivers_hi_ai = compute_drivers(alpha_ai=0.75)
+    assert drivers_hi_ai["labor_and_turnover"]["fte_saved"] == pytest.approx(expected_fte)
+    assert drivers_hi_ai["ancillary_upsell"]["ancillary_s1_mln"] == pytest.approx(
+        drivers["ancillary_upsell"]["ancillary_s1_mln"]
+    )
+
+    rep_s1 = drivers["reputation_anderson"]["reputation_ebitda_s1_mln"]
+    rep_full = drivers["reputation_anderson"]["reputation_ebitda_full_mln"]
+    ota = drivers["ota_channel_shift"]["ota_ebitda_mln"]
+    anc_s1 = drivers["ancillary_upsell"]["ancillary_s1_mln"]
+    anc_s2 = drivers["ancillary_upsell"]["ancillary_s2_mln"]
+    assert drivers["overlap_haircut_s1_mln"] == pytest.approx(-0.15 * (rep_s1 + ota + anc_s1))
+    assert drivers["overlap_haircut_s2_mln"] == pytest.approx(-0.15 * (rep_full + ota + anc_s2))
+
+    drivers_haircut_labor = compute_drivers(haircut_include_labor=True)
+    labor_tot = drivers_haircut_labor["labor_and_turnover"]["total_labor_ebitda_mln"]
+    assert drivers_haircut_labor["overlap_haircut_s1_mln"] == pytest.approx(
+        -0.15 * (rep_s1 + ota + anc_s1 + labor_tot)
+    )
+
+
+def test_hvac_payback_cloud_opex_and_breakeven() -> None:
+    """Smart HVAC окупается ~4.5 года; S1 раскладывает облако 24.18M; проверяется безубыточность."""
+    hvac = compute_hvac_model(eligible_rooms=6_500, eligible_hotels=26)
+    assert hvac["net_savings_mln"] == pytest.approx(hvac["total_savings_mln"] - 9.50)
+    assert 4.2 <= hvac["payback_years"] <= 4.8
+
+    model = calculate_all_models()
+    s1 = model["scenarios"]["s1"]
+    s2 = model["scenarios"]["s2"]
+    assert s1["opex_breakdown_mln"]["cloud_llm_api_rf"] == pytest.approx(
+        model["gpu_tokenomics"]["cloud_annual_mln"]
+    )
+    assert s1["opex_breakdown_mln"]["platform_support_24_7"] == pytest.approx(
+        28.50 - model["gpu_tokenomics"]["cloud_annual_mln"]
+    )
+    assert s2["opex_breakdown_mln"]["cloud_llm_api_rf"] == pytest.approx(
+        model["gpu_tokenomics"]["cloud_annual_mln"]
+    )
+
+    for scen in (s1, s2, model["scenarios"]["s3"]):
+        assert set(scen["assumption_band"].keys()) == {"pessimistic", "base", "optimistic"}
+        assert (
+            scen["assumption_band"]["pessimistic"]["npv_3y_mln"]
+            < scen["assumption_band"]["base"]["npv_3y_mln"]
+            < scen["assumption_band"]["optimistic"]["npv_3y_mln"]
+        )
+
+    be = compute_breakeven_delta_gri()
+    assert be["scenarios"]["s1"]["breakeven_delta_gri_pp"] == pytest.approx(0.0)
+    assert be["scenarios"]["s1"]["npv_at_zero_delta_gri_mln"] > 0.0
+    assert be["scenarios"]["s2"]["breakeven_delta_gri_pp"] > 0.0
+    assert be["scenarios"]["s2"]["npv_at_zero_delta_gri_mln"] < 0.0
+    assert be["stress_cases"]["pessimistic_band"]["scenarios"]["s1"]["breakeven_delta_gri_pp"] > 0.0
+    assert be["stress_cases"]["zero_labor_low_comm"]["scenarios"]["s1"]["breakeven_delta_gri_pp"] > 0.0
 
 
 def test_smart_hvac_restricted_to_6500_eligible_rooms_and_proportional() -> None:
@@ -128,7 +234,6 @@ def test_smart_hvac_restricted_to_6500_eligible_rooms_and_proportional() -> None
     )
     assert hvac_6500["co2_total_tons"] == pytest.approx(2_656.10726, rel=1e-4)
 
-    # Proportionality check against agent_16 11,000-room baseline and half-scale 3,250 rooms
     hvac_11000 = compute_hvac_model(eligible_rooms=11_000)
     assert hvac_11000["heat_saved_gcal"] == pytest.approx(10_972.2)
     assert hvac_11000["elec_saved_ths_kwh"] == pytest.approx(4_687.0)
@@ -233,8 +338,6 @@ def test_scenario_3_lower_opex_and_separate_partner_gmv() -> None:
     assert s3["gross_ebitda_mln"] == pytest.approx(s2["gross_ebitda_mln"] + 68.50)
     assert s3["gross_ebitda_mln"] < s3["partner_ecosystem_gmv_mln"]
 
-    # С 7-го месяца (запуск собственного GPU-кластера) фиксированный OPEX ЦОД не масштабируется долей раскатки (~2%):
-    # в месяце 7 S3 несет полный месячный OPEX своего кластера поверх масштабируемой доли -> выше S2, а в steady-state (мес. 36) ниже S2.
     s2_cf7 = s2["monthly_cashflows"][7]["opex_mln"]
     s3_cf7 = s3["monthly_cashflows"][7]["opex_mln"]
     s2_cf36 = s2["monthly_cashflows"][36]["opex_mln"]
@@ -244,8 +347,8 @@ def test_scenario_3_lower_opex_and_separate_partner_gmv() -> None:
     assert s3_cf36 < s2_cf36
 
 
-def test_sensitivity_matrix_monotonicity() -> None:
-    """Verify NPV rises with k_ru and falls with discount_rate for both S1 and S2."""
+def test_sensitivity_matrix_monotonicity_and_expanded_grids() -> None:
+    """Verify NPV monotonicity and expanded sensitivity grids (ΔGRI × α_AI, k_labor, haircut, lag)."""
     sens = compute_sensitivity()
     assert sens["k_ru_values"] == [0.25, 0.50, 0.75]
     assert sens["discount_rates"] == [0.16, 0.18, 0.20]
@@ -263,6 +366,39 @@ def test_sensitivity_matrix_monotonicity() -> None:
                 assert grid[k_key][r_key]["npv_3y_mln"] > 0.0
                 assert 0.0 < grid[k_key][r_key]["irr_annual_pct"] < 300.0
 
+    # ΔGRI × α_AI: override ΔGRI does not re-scale by α_AI; α_AI >= 0.65 saturates caps
+    ga = sens["delta_gri_x_alpha_ai"]
+    assert ga["delta_gri_values"] == [0.0, 0.5, 1.0, 1.5, 2.0]
+    assert ga["alpha_ai_values"] == [0.50, 0.65, 0.75]
+    assert ga["s1"]["1.0"]["0.50"]["npv_3y_mln"] < ga["s1"]["1.0"]["0.65"]["npv_3y_mln"]
+    assert ga["s1"]["1.0"]["0.65"]["npv_3y_mln"] == pytest.approx(
+        ga["s1"]["1.0"]["0.75"]["npv_3y_mln"]
+    )
+
+    # ΔGRI × k_labor: ΔGRI=0.0 at k_labor=1.00 is explicitly included
+    gk = sens["delta_gri_x_k_labor"]
+    assert gk["k_labor_values"] == [0.25, 0.50, 1.00]
+    assert gk["s1"]["0.0"]["1.00"]["npv_3y_mln"] > 0.0
+    assert gk["s2"]["0.0"]["1.00"]["npv_3y_mln"] < 0.0
+
+    # Haircut sensitivity (10 / 15 / 25%) and stabilization lag (1 / 2 / 4 months)
+    hc = sens["overlap_haircut"]
+    assert hc["haircut_values"] == [0.10, 0.15, 0.25]
+    assert (
+        hc["s1"]["0.10"]["npv_3y_mln"]
+        > hc["s1"]["0.15"]["npv_3y_mln"]
+        > hc["s1"]["0.25"]["npv_3y_mln"]
+    )
+    assert hc["include_labor_stress"]["s1"]["0.25"]["npv_3y_mln"] < hc["s1"]["0.25"]["npv_3y_mln"]
+
+    lag = sens["stabilization_lag"]
+    assert lag["stabilization_lag_values"] == [1, 2, 4]
+    assert (
+        lag["s1"]["1"]["npv_3y_mln"]
+        > lag["s1"]["2"]["npv_3y_mln"]
+        > lag["s1"]["4"]["npv_3y_mln"]
+    )
+
 
 def test_validation_rejects_invalid_inputs_and_is_json_serializable() -> None:
     """Verify strict validation of booleans, non-finite floats, ranges, and JSON round-trip."""
@@ -274,6 +410,10 @@ def test_validation_rejects_invalid_inputs_and_is_json_serializable() -> None:
         calculate_all_models(discount_rate=math.nan)
     with pytest.raises(ValueError):
         calculate_all_models(discount_rate=1.2)
+    with pytest.raises(ValueError):
+        derive_delta_gri(alpha_ai=1.5)
+    with pytest.raises(ValueError):
+        compute_drivers(k_labor=1.2)
     with pytest.raises(ValueError):
         compute_hvac_model(eligible_rooms=True)  # type: ignore[arg-type]
     with pytest.raises(ValueError):
