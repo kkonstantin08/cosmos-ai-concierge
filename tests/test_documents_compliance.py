@@ -59,6 +59,29 @@ EXPECTED_FIGURES: tuple[tuple[int, str, str], ...] = (
     ),
 )
 
+EXPECTED_DOCX_FIGURES: tuple[tuple[int, str, str], ...] = (
+    (
+        1,
+        "fig1_hitl_ablation.png",
+        "Рисунок 1 — Архитектура маршрутизации Human-in-the-Loop (CRI v2): функциональный тест (n=100) и независимый hold-out (n=75)",
+    ),
+    (
+        2,
+        "fig2_c4_architecture.png",
+        "Рисунок 2 — Контейнерная C4-диаграмма программно-аппаратного комплекса «ИИ-консьерж Cosmos»",
+    ),
+    (
+        3,
+        "fig4_financial_dynamics.png",
+        "Рисунок 3 — Финансовая динамика пофазного внедрения (36 мес.) и структура прироста EBITDA Cosmos HG",
+    ),
+    (
+        4,
+        "fig5_mvp_dashboard.png",
+        "Рисунок 4 — Снимок верифицированного прогона прототипа Cosmos Hospitality Hub MVP",
+    ),
+)
+
 CANONICAL_TBLPR_ORDER = [
     "tblStyle",
     "tblpPr",
@@ -353,15 +376,15 @@ def test_docx_margins_table_widths_and_xml_order() -> None:
 
 
 def test_docx_embeds_real_png_figures_with_captions_below() -> None:
-    """Проверяет встраивание всех 5 реальных PNG-рисунков (300 dpi) с подписями Рисунок 1..5 ПОД ними."""
+    """Проверяет встраивание реальных PNG-рисунков (300 dpi) из EXPECTED_DOCX_FIGURES с подписями Рисунок 1..4 ПОД ними."""
     doc_root, _, media, rels_map, _ = _load_docx_xmls()
     body = doc_root.find(f"{{{W_NS}}}body")
     assert body is not None
 
-    # 1. Все 5 PNG из mvp/artifacts/figures/ должны быть в word/media/
+    # 1. Все PNG из EXPECTED_DOCX_FIGURES должны быть в word/media/
     media_hashes = {hashlib.sha256(data).hexdigest(): name for name, data in media.items()}
     expected_hashes: dict[str, str] = {}
-    for _, fname, _ in EXPECTED_FIGURES:
+    for _, fname, _ in EXPECTED_DOCX_FIGURES:
         fpath = FIGURES_DIR / fname
         assert fpath.exists(), f"Отсутствует рисунок {fpath}"
         digest = hashlib.sha256(fpath.read_bytes()).hexdigest()
@@ -394,16 +417,18 @@ def test_docx_embeds_real_png_figures_with_captions_below() -> None:
         assert cap_elem.find(f".//{{{W_NS}}}i") is None, f"Подпись рисунка не должна быть курсивом: {cap_text}"
         found_figures.append((fig_fname, cap_text))
 
-    assert len(found_figures) == 5, f"Ожидалось 5 встроенных рисунков, найдено {len(found_figures)}: {found_figures}"
+    assert len(found_figures) == len(EXPECTED_DOCX_FIGURES), (
+        f"Ожидалось {len(EXPECTED_DOCX_FIGURES)} встроенных рисунков, найдено {len(found_figures)}: {found_figures}"
+    )
     for (exp_idx, exp_fname, exp_caption), (got_fname, got_caption) in zip(
-        EXPECTED_FIGURES, found_figures, strict=True
+        EXPECTED_DOCX_FIGURES, found_figures, strict=True
     ):
         assert got_fname == exp_fname, f"Рисунок {exp_idx}: ожидался {exp_fname}, получен {got_fname}"
         assert got_caption == exp_caption, f"Рисунок {exp_idx}: неверная подпись {got_caption!r}"
 
 
 def test_docx_table_captions_above_without_empty_paragraphs() -> None:
-    """Проверяет наличие 4 таблиц данных с подписями 'Таблица N — ...' строго НАД таблицей без пустой строки."""
+    """Проверяет наличие 7 таблиц данных с подписями 'Таблица N — ...' строго НАД таблицей без пустой строки."""
     doc_root, _, _, _, _ = _load_docx_xmls()
     body = doc_root.find(f"{{{W_NS}}}body")
     assert body is not None
@@ -443,8 +468,8 @@ def test_docx_table_captions_above_without_empty_paragraphs() -> None:
             next_txt = _norm_ws(_p_text(body_children[idx + 1]))
             assert not next_txt.startswith("Таблица "), f"Обнаружена подпись таблицы ПОД таблицей: {next_txt}"
 
-    assert len(data_tables_captions) == 4, (
-        f"Ожидалось 4 таблицы данных (Таблица 1..4), найдено {len(data_tables_captions)}: {data_tables_captions}"
+    assert len(data_tables_captions) == 7, (
+        f"Ожидалось 7 таблиц данных (Таблица 1..7), найдено {len(data_tables_captions)}: {data_tables_captions}"
     )
 
 
@@ -492,7 +517,7 @@ def test_docx_omml_formulas_updated_and_formatted() -> None:
     f2_tbl = formula_tables[1][1]
     assert f2_tbl.find(f".//{{{M_NS}}}limLow") is not None, "Формула (2) GFS должна использовать <m:limLow> для max"
     f2_txt = _math_text(f2_tbl)
-    assert "GFS" in f2_txt and "active" in f2_txt and "CRI" in f2_txt
+    assert "GFS" in f2_txt and "active" in f2_txt and "CRI" in f2_txt and "0,50" in f2_txt
 
     f3_tbl = formula_tables[2][1]
     f3_txt = _math_text(f3_tbl)
@@ -544,6 +569,8 @@ def test_docx_title_page_and_exact_toc_entries() -> None:
 
     titles = [t for t, _ in toc_entries]
     assert "ВВЕДЕНИЕ" in titles
+    assert "2.2. Двухуровневый LLM-контур, FSM-декодирование и слой Guardrails" in titles
+    assert "3.5. Ограничения исследования и направления дальнейшей работы" in titles
     assert "ЗАКЛЮЧЕНИЕ" in titles
     assert "СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ" in titles
     assert any(t.startswith("ПРИЛОЖЕНИЕ А.") for t in titles), "Приложение А должно быть в СОДЕРЖАНИЕ"
@@ -702,6 +729,23 @@ def test_no_obsolete_or_fabricated_tokens_in_docx_and_pdf() -> None:
         "Constrained Decoding (Outlines)",
         "for Russian Language (RuBERT)",
         "117+",
+        "LightGCN",
+        "73 FTE",
+        "73 чел",
+        "+39%",
+        "+2,0 п.п.",
+        "GRI с 86% до 88%",
+        "до 88%",
+        "не подпадает под 572-ФЗ",
+        "выведен из-под сферы 572-ФЗ",
+        "О внесении изменений в Правила предоставления гостиничных услуг",
+        "19,4–23,1",
+        "175,0 / 325,4 / 476,9",
+        "503,5",
+        "267,8",
+        "349,1",
+        "8,5% OTA",
+        "38%",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -719,10 +763,18 @@ def test_no_obsolete_or_fabricated_tokens_in_docx_and_pdf() -> None:
         "Journal of Service Research",
         "P. 6–11",
         "«1С:Предприятие 8. Отель»",
+        "0001202511300001",
+        "0001202508010002",
+        "Об утверждении Правил предоставления гостиничных услуг и услуг иных средств размещения в Российской Федерации",
+        "itogi-2025-goda-vyrucka-cosmos-hotel-group-uvelicilas-na-20-do-209-mlrd-rublej",
+        "hospitalitytech.com",
     )
+    pdf_url_norm = pdf_full_text.replace("- ", "-")
     for token in required_bib_tokens:
         assert token in docx_full_text, f"В DOCX отсутствует обязательная библиографическая запись/фрагмент: {token!r}"
-        assert token in pdf_full_text, f"В PDF отсутствует обязательная библиографическая запись/фрагмент: {token!r}"
+        assert token in pdf_full_text or token in pdf_url_norm, (
+            f"В PDF отсутствует обязательная библиографическая запись/фрагмент: {token!r}"
+        )
 
 
 def test_pdf_page_count_formulas_metrics_and_toc_sync() -> None:
@@ -748,9 +800,14 @@ def test_pdf_page_count_formulas_metrics_and_toc_sync() -> None:
     # 2. Ключевые числа из metrics_summary.json присутствуют в тексте PDF
     m = _load_metrics()
     cjm = m["cjm_benchmark"]
+    ho = m["holdout_benchmark"]
+    ho_v2 = ho["models"]["cri_v2_frozen"]
+    ho_lr = ho["models"]["tfidf_logreg"]
     gp = m["guardrails_privacy_benchmark"]
     cv = m["edge_cv_benchmark"]
     fin = m["finance"]
+    rep = fin["drivers"]["reputation_anderson"]
+    lab = fin["drivers"]["labor_and_turnover"]
     s1 = fin["scenarios"]["s1"]
     s2 = fin["scenarios"]["s2"]
     s3 = fin["scenarios"]["s3"]
@@ -768,8 +825,26 @@ def test_pdf_page_count_formulas_metrics_and_toc_sync() -> None:
         f"{_fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}%",
         f"{_fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%",
         f"{cjm['emergency_caught_v2']}/{cjm['emergency_count']}",
+        str(ho["dataset_size"]),
+        f"{_fmt_ru(ho_v2['zone_accuracy_pct'], 1)}%",
+        f"{_fmt_ru(ho_lr['zone_accuracy_pct'], 1)}%",
+        f"{_fmt_ru(ho_v2['emergency_recall_pct'], 1)}%",
+        f"{_fmt_ru(ho_lr['emergency_recall_pct'], 1)}%",
+        "cri-v2-frozen",
+        "Н/Д",
         f"{gp['passed_cases']}/{gp['total_cases']}",
         f"{int(cv['max_frame_lifetime_threshold_ms'])} мс",
+        _fmt_ru(rep["delta_gri_pp"], 2),
+        _fmt_ru(rep["gri_target"], 2),
+        _fmt_ru(lab["fte_saved"], 1),
+        "269",
+        "15%",
+        "3,5 реплики",
+        "ai-sage/GigaChat-20B-A3B-instruct",
+        "YandexGPT-5-Lite",
+        "Apache 2.0",
+        "4,5 года",
+        _fmt_ru(hvac["net_savings_mln"], 1),
         _fmt_ru(s1["capex_mln"], 2),
         _fmt_ru(s2["capex_mln"], 2),
         _fmt_ru(s3["capex_mln"], 2),
@@ -783,6 +858,8 @@ def test_pdf_page_count_formulas_metrics_and_toc_sync() -> None:
         _fmt_ru(hvac["eligible_rooms"], 0),
         _fmt_ru(hvac["total_savings_mln"], 2),
         _fmt_ru(hvac["co2_total_tons"], 0),
+        "спроектирован так, чтобы не обрабатывать биометрические",
+        "синтетического контроля (SCM)",
     ]
     for tok in required_tokens:
         assert tok in full_pdf, f"Ключевое значение из metrics_summary.json отсутствует в PDF: {tok!r}"
@@ -1206,7 +1283,7 @@ def test_corrected_research_legal_fias_and_mdp_compliance() -> None:
             "Twait",
             "Csev",
             "Eprior",
-            "125",
+            "133",
             "резерв",
         ):
             assert expected in txt, f"В {source_name} отсутствует исправленная формулировка: {expected!r}"
