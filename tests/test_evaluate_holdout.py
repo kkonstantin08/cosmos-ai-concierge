@@ -232,3 +232,35 @@ def test_holdout_template_unlabeled_and_guide_anti_leakage() -> None:
     assert [item["id"] for item in quota_items] == expected_ids
     for item in quota_items:
         assert isinstance(item["planned_category"], str) and item["planned_category"].strip()
+
+
+def test_synthetic_holdout_corpus_and_fallback_mode() -> None:
+    """Проверка 75-кейсового hold-out корпуса и честного fallback_mode без выдуманной kappa."""
+    ho_path = ROOT_DIR / "mvp" / "data" / "holdout_dialogues.json"
+    dev_path = ROOT_DIR / "mvp" / "data" / "hotel_dialogues_100.json"
+    assert ho_path.exists()
+
+    records = json.loads(ho_path.read_text(encoding="utf-8"))
+    assert len(records) == 75
+    assert [r["id"] for r in records] == [f"HO-{i:03d}" for i in range(1, 76)]
+    for rec in records:
+        assert rec["expected_zone"] in {1, 2, 3}
+        assert isinstance(rec["is_emergency"], bool)
+        assert rec["expected_aspect"] in {
+            "emergency_safety",
+            "f_and_b_allergy",
+            "hvac_comfort",
+            "housekeeping",
+            "checkin_access",
+            "general_info",
+        }
+
+    res = evaluate_holdout_corpus(ho_path, dev_path, fallback_mode="synthetic_blind_out_of_design")
+    assert res["dataset_size"] == 75
+    assert res["annotation_protocol"]["mode"] == "synthetic_blind_out_of_design"
+    assert res["annotation_protocol"]["cohens_kappa_zone"] is None
+    assert res["annotation_protocol"]["cohens_kappa_emergency"] is None
+    assert res["error_count_v2"] > 0
+
+    with pytest.raises(ValueError):
+        evaluate_holdout_corpus(ho_path, dev_path, annotator_a_path=ho_path)

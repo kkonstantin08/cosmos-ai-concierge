@@ -343,8 +343,13 @@ def evaluate_holdout_corpus(
     *,
     annotator_a_path: Path | None = None,
     annotator_b_path: Path | None = None,
+    fallback_mode: str = "single_human_out_of_design",
 ) -> dict[str, Any]:
     """Прогоняет 4 модели на hold-out корпусе, считает Cohen's kappa, ДИ Уилсона и Макнемара."""
+    if (annotator_a_path is None) != (annotator_b_path is None):
+        raise ValueError("Both annotator_a_path and annotator_b_path must be provided together.")
+    if not fallback_mode.strip():
+        raise ValueError("fallback_mode must be a non-empty string")
     raw_bytes = holdout_path.read_bytes()
     dataset_sha256 = hashlib.sha256(raw_bytes).hexdigest()
     records: list[dict[str, Any]] = json.loads(raw_bytes.decode("utf-8"))
@@ -369,7 +374,7 @@ def evaluate_holdout_corpus(
         }
     else:
         annotation_protocol = {
-            "mode": "single_human_out_of_design",
+            "mode": fallback_mode,
             "cohens_kappa_zone": None,
             "cohens_kappa_emergency": None,
             "raw_agreement_zone_pct": None,
