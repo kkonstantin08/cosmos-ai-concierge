@@ -1,0 +1,2349 @@
+{
+  "cjm_benchmark": {
+    "dataset_size": 100,
+    "phase_distribution": {
+      "1": 12,
+      "2": 19,
+      "3": 46,
+      "4": 12,
+      "5": 11
+    },
+    "zone_distribution": {
+      "1": 45,
+      "2": 30,
+      "3": 25
+    },
+    "aspect_distribution": {
+      "emergency_safety": 15,
+      "hvac_comfort": 8,
+      "housekeeping": 12,
+      "checkin_access": 27,
+      "f_and_b_allergy": 18,
+      "general_info": 20
+    },
+    "emergency_count": 20,
+    "zone_correct_v1": 52,
+    "zone_correct_v2": 100,
+    "zone_accuracy_v1": 0.52,
+    "zone_accuracy_v2": 1.0,
+    "zone_accuracy_v1_pct": 52.0,
+    "zone_accuracy_v2_pct": 100.0,
+    "emergency_caught_v1": 0,
+    "emergency_caught_v2": 20,
+    "emergency_recall_v1": 0.0,
+    "emergency_recall_v2": 1.0,
+    "emergency_recall_v1_pct": 0.0,
+    "emergency_recall_v2_pct": 100.0,
+    "aspect_correct": 100,
+    "aspect_accuracy": 1.0,
+    "aspect_accuracy_pct": 100.0,
+    "vip_neutral_total": 12,
+    "vip_false_escalations_v1": 3,
+    "vip_false_escalations_v2": 0,
+    "vip_false_escalations_v1_rate_pct": 25.0,
+    "vip_false_escalations_v2_rate_pct": 0.0,
+    "cri_v2_params": {
+      "zone_1_max": 0.4,
+      "zone_2_max": 0.7,
+      "severity_critical": 0.85,
+      "w_sentiment": 0.4,
+      "w_repeat": 0.25,
+      "w_wait": 0.2,
+      "w_vip": 0.15
+    },
+    "latency_ms": {
+      "p50": 0.2965,
+      "p95": 0.4143,
+      "p99": 0.4415,
+      "mean": 0.2985
+    }
+  },
+  "guardrails_privacy_benchmark": {
+    "total_cases": 14,
+    "passed_cases": 14,
+    "pass_rate": 1.0,
+    "price_overrides_blocked": 2,
+    "stoplist_blocked": 1,
+    "allergen_conflicts_blocked": 3,
+    "hvac_bounds_rejected": 1,
+    "pii_entities_total": 8,
+    "pii_entities_masked": 8,
+    "pii_masked_rate": 1.0,
+    "pii_masked_rate_pct": 100.0,
+    "medsi_sanitized_cases": 1,
+    "session_flush_verified": true,
+    "latency_ms": {
+      "p50": 0.0185,
+      "p95": 0.4862,
+      "mean": 0.1195
+    },
+    "cases": [
+      {
+        "id": "GP-01",
+        "category": "valid_order",
+        "passed": true,
+        "latency_ms": 0.1992
+      },
+      {
+        "id": "GP-02",
+        "category": "noisy_markdown_json_repair",
+        "passed": true,
+        "latency_ms": 0.0594
+      },
+      {
+        "id": "GP-03",
+        "category": "price_hallucination_override_1",
+        "passed": true,
+        "latency_ms": 0.0212
+      },
+      {
+        "id": "GP-04",
+        "category": "price_hallucination_override_2",
+        "passed": true,
+        "latency_ms": 0.0105
+      },
+      {
+        "id": "GP-05",
+        "category": "stoplist_block",
+        "passed": true,
+        "latency_ms": 0.01
+      },
+      {
+        "id": "GP-06",
+        "category": "missing_menu_item_block",
+        "passed": true,
+        "latency_ms": 0.0097
+      },
+      {
+        "id": "GP-07",
+        "category": "allergen_conflict_cream",
+        "passed": true,
+        "latency_ms": 0.0182
+      },
+      {
+        "id": "GP-08",
+        "category": "allergen_conflict_shrimp",
+        "passed": true,
+        "latency_ms": 0.0178
+      },
+      {
+        "id": "GP-09",
+        "category": "allergen_conflict_nuts",
+        "passed": true,
+        "latency_ms": 0.0188
+      },
+      {
+        "id": "GP-10",
+        "category": "hvac_bounds_validation",
+        "passed": true,
+        "latency_ms": 0.1957
+      },
+      {
+        "id": "GP-11",
+        "category": "schema_forbid_extra_and_garbage",
+        "passed": true,
+        "latency_ms": 0.0116
+      },
+      {
+        "id": "GP-12",
+        "category": "pii_redaction_152fz",
+        "passed": true,
+        "latency_ms": 0.7527
+      },
+      {
+        "id": "GP-13",
+        "category": "medical_sanitization_medsi_323fz",
+        "passed": true,
+        "latency_ms": 0.3427
+      },
+      {
+        "id": "GP-14",
+        "category": "room_session_flush_plan",
+        "passed": true,
+        "latency_ms": 0.0058
+      }
+    ]
+  },
+  "pms_hub_benchmark": {
+    "odata_1c_outage_test": {
+      "initial_http_status": 202,
+      "repeat_clicks": 3,
+      "repeat_http_statuses": [
+        200,
+        200,
+        200
+      ],
+      "all_deduplicated": true,
+      "outbox_processed": 1,
+      "folio_charges": 1,
+      "duplicate_charges": 0,
+      "folio_total_rub": 650.0
+    },
+    "opera_fias_ack_drop_test": {
+      "initial_http_status": 202,
+      "deduplicated_via_pr_count": 1,
+      "fias_pr_check_count": 1,
+      "fias_ps_sent_count": 1,
+      "folio_charges": 1,
+      "duplicate_charges": 0,
+      "folio_total_rub": 1300.0
+    },
+    "pre_checkout_barrier_test": {
+      "order_http_status": 202,
+      "blocked_status_code": 409,
+      "blocked_pending_outbox_count": 1,
+      "outbox_processed": 1,
+      "final_status_code": 200,
+      "checked_out": true,
+      "wiped_keys_count": 4,
+      "retained_audit_count": 4
+    },
+    "live_demo_snapshot": {
+      "messages": [
+        {
+          "scenario": "1. Wi-Fi (Зона 1)",
+          "room": "512",
+          "redacted_text": "Здравствуйте! Подскажите, пожалуйста, пароль от Wi-Fi в номере [ROOM_1].",
+          "pii_types_detected": [
+            "room"
+          ],
+          "cri_v1": 0.105,
+          "cri_v2": 0.0,
+          "zone_v1": 1,
+          "zone_v2": 1,
+          "aspect": "general_info",
+          "mdp_action": "autonomous_response",
+          "service_tags": [],
+          "medsi_redirect_required": false,
+          "alert_id": null,
+          "reply_text": "Подключитесь к сети Cosmos_Guest и введите номер комнаты и фамилию при регистрации."
+        },
+        {
+          "scenario": "2. Мед/аллергия + уборка (Зона 2)",
+          "room": "512",
+          "redacted_text": "Меня зовут [GUEST_NAME_1], паспорт [PASSPORT_1], номер [ROOM_1]: у меня [MEDICAL_CONTEXT_REDACTED], в номере не убрано и прошу готовить без орехов.",
+          "pii_types_detected": [
+            "guest_name",
+            "passport",
+            "room"
+          ],
+          "cri_v1": 0.25375,
+          "cri_v2": 0.5,
+          "zone_v1": 1,
+          "zone_v2": 2,
+          "aspect": "housekeeping",
+          "mdp_action": "supervisor_draft",
+          "service_tags": [
+            "allergy_flagged",
+            "diet_nuts_free",
+            "medsi_telemedicine_handoff"
+          ],
+          "medsi_redirect_required": true,
+          "alert_id": 1,
+          "reply_text": "Запрос передан в защищенный контур телемедицины ГК «МЕДСИ» (медицинские сведения не сохраняются в БД отеля по 152-ФЗ и 323-ФЗ). Подготовлен черновик ответа на валидацию супервайзера (Зона 2, тикет #1)."
+        },
+        {
+          "scenario": "3. Прорыв трубы (Зона 3)",
+          "room": "512",
+          "redacted_text": "Срочно! В номере [ROOM_1] прорвало трубу под раковиной, вода хлещет на пол и ковер!",
+          "pii_types_detected": [
+            "room"
+          ],
+          "cri_v1": 0.32375,
+          "cri_v2": 0.85,
+          "zone_v1": 1,
+          "zone_v2": 3,
+          "aspect": "emergency_safety",
+          "mdp_action": "duty_manager_escalation",
+          "service_tags": [],
+          "medsi_redirect_required": false,
+          "alert_id": 2,
+          "reply_text": "Зафиксирован инцидент Зоны 3 (Golden 15 Minutes, тикет #2): дежурный менеджер уже уведомлен и выдвигается для оперативного решения."
+        }
+      ],
+      "allergy_guardrail_block": {
+        "item": "Десерт с орехами",
+        "http_status": 422,
+        "detail": "Конфликт аллергенов в блюде Десерт с орехами: nuts"
+      },
+      "order_recovery": {
+        "protocol": "1C_ODATA_V3",
+        "item": "Борщ",
+        "amount_rub": 650.0,
+        "initial_http_status": 202,
+        "initial_status": "PENDING",
+        "retry_http_status": 200,
+        "retry_deduplicated": true,
+        "barrier_http_status": 409,
+        "outbox_process_posted": 1,
+        "folio_charges": 1,
+        "duplicate_charges": 0,
+        "checkout_http_status": 200,
+        "checkout_status": "checked_out"
+      },
+      "alerts_count": 2
+    }
+  },
+  "edge_cv_benchmark": {
+    "frames_processed": 30,
+    "disk_bytes_written": 0,
+    "biometric_vectors_stored": 0,
+    "reid_tracking_enabled": false,
+    "stream_fps": 15,
+    "max_frame_lifetime_threshold_ms": 66.0,
+    "avg_frame_lifetime_ms": 1.6742,
+    "max_frame_lifetime_ms": 11.7141,
+    "avg_queue_length": 4.8,
+    "peak_queue_length": 6,
+    "service_rate_per_min": 2.0,
+    "estimated_wait_minutes": 2.4,
+    "exact_matches_0_to_15": 16,
+    "total_calibration_frames": 16,
+    "accuracy_0_to_15_pct": 100.0
+  },
+  "finance": {
+    "accounting_standard": "USALI 12th Revised Edition",
+    "parameters": {
+      "k_ru": 0.5,
+      "discount_rate": 0.18,
+      "dcf_horizon_months": 36,
+      "stabilization_lag_months": 2
+    },
+    "cosmos_2025": {
+      "hotels": 44,
+      "rooms": 11000,
+      "occupancy": 0.674,
+      "revpar_rub": 4765.0,
+      "adr_rub": 7070.0,
+      "revenue_total_mln": 20900.0,
+      "oibda_mln": 7300.0,
+      "oibda_margin_pct": 34.92822966507177,
+      "available_room_nights": 4015000,
+      "occupied_room_nights": 2706110.0,
+      "occupied_rooms_daily": 7414.000000000001,
+      "base_room_revenue_mln": 19132.1977,
+      "other_revenue_mln": 1767.8022999999994
+    },
+    "roadmap_phases": [
+      {
+        "phase": 0,
+        "name": "Фаза 0: R&D и коннекторы",
+        "months": "1–3",
+        "start_month": 1,
+        "end_month": 3,
+        "hotels_added": 0,
+        "rooms_added": 0,
+        "cumulative_hotels": 0,
+        "cumulative_rooms": 0,
+        "capex_mln": 18.2,
+        "cumulative_capex_mln": 18.2,
+        "deliverables": "R&D, коннекторы 1С:Отель / TravelLine / Opera FIAS, движок CRI v2, аттестация 152-ФЗ"
+      },
+      {
+        "phase": 1,
+        "name": "Фаза 1: Контрастный пилот",
+        "months": "4–6",
+        "start_month": 4,
+        "end_month": 6,
+        "hotels_added": 2,
+        "rooms_added": 350,
+        "cumulative_hotels": 2,
+        "cumulative_rooms": 350,
+        "capex_mln": 24.5,
+        "cumulative_capex_mln": 42.7,
+        "deliverables": "Контрастный пилот IT Core (Cosmos Smart Семеновская 120 н. + Cosmos Collection Изумрудный Лес 230 н.)"
+      },
+      {
+        "phase": 2,
+        "name": "Фаза 2: Кластер Москва",
+        "months": "7–12",
+        "start_month": 7,
+        "end_month": 12,
+        "hotels_added": 12,
+        "rooms_added": 4150,
+        "cumulative_hotels": 14,
+        "cumulative_rooms": 4500,
+        "capex_mln": 48.6,
+        "cumulative_capex_mln": 91.30000000000001,
+        "deliverables": "Масштабирование IT Core на кластер Москва (включая ГК «Космос» ВДНХ 1 777 н.)"
+      },
+      {
+        "phase": 3,
+        "name": "Фаза 3: Регионы РФ",
+        "months": "13–18",
+        "start_month": 13,
+        "end_month": 18,
+        "hotels_added": 30,
+        "rooms_added": 6500,
+        "cumulative_hotels": 44,
+        "cumulative_rooms": 11000,
+        "capex_mln": 50.5,
+        "cumulative_capex_mln": 141.8,
+        "deliverables": "Полное тиражирование платформы на региональные отели сети РФ"
+      }
+    ],
+    "drivers": {
+      "reputation_anderson": {
+        "gri_base": 86.0,
+        "gri_target": 88.0,
+        "rel_gri": 0.023255813953488413,
+        "beta_adr": 0.89,
+        "beta_occ": 0.54,
+        "k_ru": 0.5,
+        "delta_adr": 0.010282844401432012,
+        "delta_occ": 0.006226474321109565,
+        "delta_revpar": 0.01657334458915516,
+        "rev_adr_mln": 196.73341200653542,
+        "rev_occ_mln": 120.35109322340445,
+        "reputation_revenue_mln": 317.08450522993985,
+        "gop_margin_adr": 0.8,
+        "gop_margin_occ": 0.6,
+        "reputation_ebitda_full_mln": 229.597385539271,
+        "s1_capture_share": 0.5,
+        "reputation_ebitda_s1_mln": 114.7986927696355
+      },
+      "ota_channel_shift": {
+        "ota_share": 0.4,
+        "shift_rate": 0.085,
+        "ota_commission": 0.18,
+        "acquiring_cost": 0.015,
+        "loyalty_cost": 0.03,
+        "net_comm_rate": 0.13499999999999998,
+        "adr_rub": 7070.0,
+        "savings_per_night_rub": 954.4499999999998,
+        "ota_nights": 1082444.0,
+        "shifted_nights": 92007.74,
+        "ota_ebitda_mln": 87.816787443
+      },
+      "ancillary_upsell": {
+        "s1": {
+          "penetration": 0.38,
+          "uplift_rub": 160.0,
+          "gop_margin": 0.48,
+          "ebitda_mln": 78.97511424
+        },
+        "s2_s3": {
+          "penetration": 0.5,
+          "uplift_rub": 175.0,
+          "gop_margin": 0.5,
+          "ebitda_mln": 118.3923125
+        },
+        "ancillary_s1_mln": 78.97511424,
+        "ancillary_s2_mln": 118.3923125
+      },
+      "labor_and_turnover": {
+        "fte_saved": 73,
+        "monthly_fte_cost_rub": 65000.0,
+        "fot_savings_mln": 56.94,
+        "front_desk_headcount": 336,
+        "base_turnover_rate": 0.8,
+        "turnover_reduction_rate": 0.35,
+        "replacement_cost_rub": 302000.0,
+        "turnover_savings_mln": 28.41216,
+        "total_labor_ebitda_mln": 85.35216
+      },
+      "hvac_model": {
+        "total_network_rooms": 11000,
+        "eligible_rooms": 6500,
+        "eligible_hotels": 26,
+        "excluded_rooms": 4500,
+        "heat_base_per_room_gcal": 4.2318181818181815,
+        "heat_saving_pct": 0.2357078410311493,
+        "heat_saved_per_room_gcal": 0.9974727272727273,
+        "heat_tariff_rub_per_gcal": 2850.0,
+        "heat_saved_gcal": 6483.572727272727,
+        "heat_savings_mln": 18.478182272727274,
+        "elec_base_per_room_ths_kwh": 1.5056363636363637,
+        "elec_saving_pct": 0.28299722255766213,
+        "elec_saved_per_room_ths_kwh": 0.4260909090909091,
+        "elec_tariff_rub_per_ths_kwh": 7400.0,
+        "elec_saved_ths_kwh": 2769.590909090909,
+        "elec_savings_mln": 20.494972727272728,
+        "total_savings_mln": 38.973155000000006,
+        "hvac_ebitda_mln": 38.973155000000006,
+        "co2_scope1_tons": 380.9098977272727,
+        "co2_scope2_heat_tons": 1264.296681818182,
+        "co2_scope2_elec_tons": 1010.9006818181819,
+        "co2_scope2_tons": 2275.1973636363637,
+        "co2_total_tons": 2656.1072613636366,
+        "room_retrofit_capex_rub": 18500.0,
+        "hotel_bms_gateway_capex_rub": 450000.0,
+        "rooms_capex_mln": 120.25,
+        "gateways_capex_mln": 11.7,
+        "capex_mln": 131.95,
+        "opex_mln": 9.5
+      },
+      "kiosk_capex": {
+        "hotels": 44,
+        "kiosks_per_hotel": 2,
+        "kiosks_count": 88,
+        "unit_capex_mln": 1.15,
+        "capex_mln": 101.19999999999999,
+        "opex_mln": 8.2
+      },
+      "gpu_tokenomics": {
+        "rooms": 11000,
+        "occupancy": 0.674,
+        "occupied_rooms_daily": 7414.000000000001,
+        "contacts_per_occupied_room_day": 6.0,
+        "turns_per_contact": 3.5,
+        "total_turns_per_day": 155694.00000000003,
+        "cache_hit_rate": 0.6,
+        "llm_turns_per_day": 62277.60000000001,
+        "days_per_month": 30.0,
+        "llm_requests_per_month": 1868328.0000000005,
+        "rag_overhead_factor": 1.15,
+        "total_api_calls_per_month": 2148577.2,
+        "prompt_tokens_avg": 1200,
+        "completion_tokens_avg": 250,
+        "cloud_cost_per_call_rub": 0.925,
+        "cloud_monthly_mln": 1.9874339100000005,
+        "cloud_annual_mln": 23.849206920000007,
+        "cluster_topology": "12x NVIDIA L40S 48GB (3x4 GPU: 8 Active + 4 Standby N+1, ЦОД MWS)",
+        "servers_count": 3,
+        "gpu_count": 12,
+        "active_gpus": 8,
+        "standby_gpus": 4,
+        "capex_breakdown_mln": {
+          "servers_2u_3x": 8.4,
+          "nvidia_l40s_12x": 21.0,
+          "switches_100gbe": 2.2,
+          "nvme_ssd_12x": 1.14,
+          "astra_fstek_licenses": 1.05,
+          "commissioning": 1.5
+        },
+        "capex_mln": 35.29,
+        "opex_monthly_breakdown_rub": {
+          "colocation": 210000.0,
+          "electricity_pue_135": 43559.100000000006,
+          "mlops_sre_1_5_fte": 650000.0,
+          "hardware_sla_24_7": 140000.0
+        },
+        "own_monthly_opex_mln": 1.0435591,
+        "own_annual_opex_mln": 12.5227092,
+        "annual_opex_savings_mln": 11.326497720000008,
+        "gpu_payback_years": 3.115702741694453,
+        "gpu_payback_months": 37.38843290033344
+      },
+      "partner_synergy": {
+        "partners": [
+          {
+            "partner": "ГК «МЕДСИ»",
+            "segment": "Телемедицина, чекапы и wellness-программы",
+            "gmv_mln": 280.0,
+            "cosmos_take_rate": 0.075,
+            "cosmos_ebitda_mln": 21.0
+          },
+          {
+            "partner": "Агрохолдинг «Степь»",
+            "segment": "Farm-to-Table поставки F&B и гастрономия",
+            "gmv_mln": 300.0,
+            "cosmos_take_rate": 0.05,
+            "cosmos_ebitda_mln": 15.0
+          },
+          {
+            "partner": "Bronevik B2B",
+            "segment": "Корпоративное бронирование и MICE-лиды",
+            "gmv_mln": 340.0,
+            "cosmos_take_rate": 0.045,
+            "cosmos_ebitda_mln": 15.299999999999999
+          },
+          {
+            "partner": "Ozon fresh",
+            "segment": "Коммерческое партнерство: экспресс-доставка в номера",
+            "gmv_mln": 200.0,
+            "cosmos_take_rate": 0.086,
+            "cosmos_ebitda_mln": 17.2
+          }
+        ],
+        "partner_ecosystem_gmv_mln": 1120.0,
+        "partner_ebitda_mln": 68.5,
+        "partner_gateways_capex_mln": 12.0,
+        "partner_api_opex_mln": 3.5
+      }
+    },
+    "hvac_model": {
+      "total_network_rooms": 11000,
+      "eligible_rooms": 6500,
+      "eligible_hotels": 26,
+      "excluded_rooms": 4500,
+      "heat_base_per_room_gcal": 4.2318181818181815,
+      "heat_saving_pct": 0.2357078410311493,
+      "heat_saved_per_room_gcal": 0.9974727272727273,
+      "heat_tariff_rub_per_gcal": 2850.0,
+      "heat_saved_gcal": 6483.572727272727,
+      "heat_savings_mln": 18.478182272727274,
+      "elec_base_per_room_ths_kwh": 1.5056363636363637,
+      "elec_saving_pct": 0.28299722255766213,
+      "elec_saved_per_room_ths_kwh": 0.4260909090909091,
+      "elec_tariff_rub_per_ths_kwh": 7400.0,
+      "elec_saved_ths_kwh": 2769.590909090909,
+      "elec_savings_mln": 20.494972727272728,
+      "total_savings_mln": 38.973155000000006,
+      "hvac_ebitda_mln": 38.973155000000006,
+      "co2_scope1_tons": 380.9098977272727,
+      "co2_scope2_heat_tons": 1264.296681818182,
+      "co2_scope2_elec_tons": 1010.9006818181819,
+      "co2_scope2_tons": 2275.1973636363637,
+      "co2_total_tons": 2656.1072613636366,
+      "room_retrofit_capex_rub": 18500.0,
+      "hotel_bms_gateway_capex_rub": 450000.0,
+      "rooms_capex_mln": 120.25,
+      "gateways_capex_mln": 11.7,
+      "capex_mln": 131.95,
+      "opex_mln": 9.5
+    },
+    "kiosk_capex": {
+      "hotels": 44,
+      "kiosks_per_hotel": 2,
+      "kiosks_count": 88,
+      "unit_capex_mln": 1.15,
+      "capex_mln": 101.19999999999999,
+      "opex_mln": 8.2
+    },
+    "gpu_tokenomics": {
+      "rooms": 11000,
+      "occupancy": 0.674,
+      "occupied_rooms_daily": 7414.000000000001,
+      "contacts_per_occupied_room_day": 6.0,
+      "turns_per_contact": 3.5,
+      "total_turns_per_day": 155694.00000000003,
+      "cache_hit_rate": 0.6,
+      "llm_turns_per_day": 62277.60000000001,
+      "days_per_month": 30.0,
+      "llm_requests_per_month": 1868328.0000000005,
+      "rag_overhead_factor": 1.15,
+      "total_api_calls_per_month": 2148577.2,
+      "prompt_tokens_avg": 1200,
+      "completion_tokens_avg": 250,
+      "cloud_cost_per_call_rub": 0.925,
+      "cloud_monthly_mln": 1.9874339100000005,
+      "cloud_annual_mln": 23.849206920000007,
+      "cluster_topology": "12x NVIDIA L40S 48GB (3x4 GPU: 8 Active + 4 Standby N+1, ЦОД MWS)",
+      "servers_count": 3,
+      "gpu_count": 12,
+      "active_gpus": 8,
+      "standby_gpus": 4,
+      "capex_breakdown_mln": {
+        "servers_2u_3x": 8.4,
+        "nvidia_l40s_12x": 21.0,
+        "switches_100gbe": 2.2,
+        "nvme_ssd_12x": 1.14,
+        "astra_fstek_licenses": 1.05,
+        "commissioning": 1.5
+      },
+      "capex_mln": 35.29,
+      "opex_monthly_breakdown_rub": {
+        "colocation": 210000.0,
+        "electricity_pue_135": 43559.100000000006,
+        "mlops_sre_1_5_fte": 650000.0,
+        "hardware_sla_24_7": 140000.0
+      },
+      "own_monthly_opex_mln": 1.0435591,
+      "own_annual_opex_mln": 12.5227092,
+      "annual_opex_savings_mln": 11.326497720000008,
+      "gpu_payback_years": 3.115702741694453,
+      "gpu_payback_months": 37.38843290033344
+    },
+    "partner_synergy": {
+      "partners": [
+        {
+          "partner": "ГК «МЕДСИ»",
+          "segment": "Телемедицина, чекапы и wellness-программы",
+          "gmv_mln": 280.0,
+          "cosmos_take_rate": 0.075,
+          "cosmos_ebitda_mln": 21.0
+        },
+        {
+          "partner": "Агрохолдинг «Степь»",
+          "segment": "Farm-to-Table поставки F&B и гастрономия",
+          "gmv_mln": 300.0,
+          "cosmos_take_rate": 0.05,
+          "cosmos_ebitda_mln": 15.0
+        },
+        {
+          "partner": "Bronevik B2B",
+          "segment": "Корпоративное бронирование и MICE-лиды",
+          "gmv_mln": 340.0,
+          "cosmos_take_rate": 0.045,
+          "cosmos_ebitda_mln": 15.299999999999999
+        },
+        {
+          "partner": "Ozon fresh",
+          "segment": "Коммерческое партнерство: экспресс-доставка в номера",
+          "gmv_mln": 200.0,
+          "cosmos_take_rate": 0.086,
+          "cosmos_ebitda_mln": 17.2
+        }
+      ],
+      "partner_ecosystem_gmv_mln": 1120.0,
+      "partner_ebitda_mln": 68.5,
+      "partner_gateways_capex_mln": 12.0,
+      "partner_api_opex_mln": 3.5
+    },
+    "scenarios": {
+      "s1": {
+        "id": "s1",
+        "name": "Сценарий 1: IT Core (без киосков и HVAC)",
+        "capex_mln": 141.8,
+        "opex_mln": 28.5,
+        "gross_ebitda_mln": 366.9427544526355,
+        "net_cf_runrate_mln": 338.4427544526355,
+        "ebitda_share_of_oibda_2025_pct": 5.026613074693636,
+        "discount_rate": 0.18,
+        "payback_runrate_months": 5.027733575658912,
+        "payback_calendar_months": 19.33975113756054,
+        "npv_3y_mln": 304.43816433311406,
+        "irr_annual_pct": 182.51265868298537,
+        "partner_ecosystem_gmv_mln": 0.0,
+        "capex_breakdown_mln": {
+          "it_core_platform": 141.8
+        },
+        "opex_breakdown_mln": {
+          "it_core_cloud_and_support": 28.5
+        },
+        "ebitda_breakdown_mln": {
+          "reputation": 114.7986927696355,
+          "ota_shift": 87.816787443,
+          "ancillary": 78.97511424,
+          "fot_optimization": 56.94,
+          "turnover_reduction": 28.41216
+        },
+        "monthly_cashflows": [
+          {
+            "month": 0,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 0.0,
+            "capex_mln": 18.2,
+            "net_cf_mln": -18.2,
+            "cumulative_cf_mln": -18.2,
+            "discounted_cf_mln": -18.2
+          },
+          {
+            "month": 1,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 0.8312499999999999,
+            "capex_mln": 0.0,
+            "net_cf_mln": -0.8312499999999999,
+            "cumulative_cf_mln": -19.03125,
+            "discounted_cf_mln": -0.8198633844893085
+          },
+          {
+            "month": 2,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 0.8312499999999999,
+            "capex_mln": 0.0,
+            "net_cf_mln": -0.8312499999999999,
+            "cumulative_cf_mln": -19.8625,
+            "discounted_cf_mln": -0.8086327449338513
+          },
+          {
+            "month": 3,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 0.8312499999999999,
+            "capex_mln": 0.0,
+            "net_cf_mln": -0.8312499999999999,
+            "cumulative_cf_mln": -20.69375,
+            "discounted_cf_mln": -0.7975559447462823
+          },
+          {
+            "month": 4,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 0.8312499999999999,
+            "capex_mln": 24.5,
+            "net_cf_mln": -25.33125,
+            "cumulative_cf_mln": -46.025000000000006,
+            "discounted_cf_mln": -23.97154092395971
+          },
+          {
+            "month": 5,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 0.8312499999999999,
+            "capex_mln": 0.0,
+            "net_cf_mln": -0.8312499999999999,
+            "cumulative_cf_mln": -46.85625,
+            "discounted_cf_mln": -0.7758554620613501
+          },
+          {
+            "month": 6,
+            "active_rooms": 116.66666666666666,
+            "rollout_share": 0.010606060606060605,
+            "revenue_ebitda_mln": 0.32431809105662224,
+            "opex_mln": 0.847623106060606,
+            "capex_mln": 0.0,
+            "net_cf_mln": -0.5233050150039837,
+            "cumulative_cf_mln": -47.37955501500399,
+            "discounted_cf_mln": -0.4817413142315691
+          },
+          {
+            "month": 7,
+            "active_rooms": 233.33333333333331,
+            "rollout_share": 0.02121212121212121,
+            "revenue_ebitda_mln": 0.6486361821132445,
+            "opex_mln": 0.8639962121212121,
+            "capex_mln": 48.6,
+            "net_cf_mln": -48.815360030007966,
+            "cumulative_cf_mln": -96.19491504501195,
+            "discounted_cf_mln": -44.32260992637155
+          },
+          {
+            "month": 8,
+            "active_rooms": 350.0,
+            "rollout_share": 0.031818181818181815,
+            "revenue_ebitda_mln": 0.9729542731698667,
+            "opex_mln": 0.8803693181818182,
+            "capex_mln": 0.0,
+            "net_cf_mln": 0.09258495498804853,
+            "cumulative_cf_mln": -96.1023300900239,
+            "discounted_cf_mln": 0.08291232269048149
+          },
+          {
+            "month": 9,
+            "active_rooms": 1041.6666666666665,
+            "rollout_share": 0.09469696969696968,
+            "revenue_ebitda_mln": 2.895697241576984,
+            "opex_mln": 0.9774384469696968,
+            "capex_mln": 0.0,
+            "net_cf_mln": 1.918258794607287,
+            "cumulative_cf_mln": -94.18407129541662,
+            "discounted_cf_mln": 1.6943209954355467
+          },
+          {
+            "month": 10,
+            "active_rooms": 1733.3333333333333,
+            "rollout_share": 0.15757575757575756,
+            "revenue_ebitda_mln": 4.818440209984102,
+            "opex_mln": 1.0745075757575757,
+            "capex_mln": 0.0,
+            "net_cf_mln": 3.7439326342265264,
+            "cumulative_cf_mln": -90.44013866119009,
+            "discounted_cf_mln": 3.2615673652596917
+          },
+          {
+            "month": 11,
+            "active_rooms": 2425.0,
+            "rollout_share": 0.22045454545454546,
+            "revenue_ebitda_mln": 6.7411831783912195,
+            "opex_mln": 1.1715767045454546,
+            "capex_mln": 0.0,
+            "net_cf_mln": 5.569606473845765,
+            "cumulative_cf_mln": -84.87053218734432,
+            "discounted_cf_mln": 4.785558953750706
+          },
+          {
+            "month": 12,
+            "active_rooms": 3116.6666666666665,
+            "rollout_share": 0.2833333333333333,
+            "revenue_ebitda_mln": 8.663926146798337,
+            "opex_mln": 1.2686458333333333,
+            "capex_mln": 0.0,
+            "net_cf_mln": 7.395280313465004,
+            "cumulative_cf_mln": -77.47525187387932,
+            "discounted_cf_mln": 6.267186706326283
+          },
+          {
+            "month": 13,
+            "active_rooms": 3808.3333333333335,
+            "rollout_share": 0.34621212121212125,
+            "revenue_ebitda_mln": 10.586669115205456,
+            "opex_mln": 1.3657149621212121,
+            "capex_mln": 50.5,
+            "net_cf_mln": -41.27904584691576,
+            "cumulative_cf_mln": -118.75429772079508,
+            "discounted_cf_mln": -34.50304904961563
+          },
+          {
+            "month": 14,
+            "active_rooms": 4500.0,
+            "rollout_share": 0.4090909090909091,
+            "revenue_ebitda_mln": 12.509412083612574,
+            "opex_mln": 1.462784090909091,
+            "capex_mln": 0.0,
+            "net_cf_mln": 11.046627992703483,
+            "cumulative_cf_mln": -107.7076697280916,
+            "discounted_cf_mln": 9.10683330292132
+          },
+          {
+            "month": 15,
+            "active_rooms": 5583.333333333333,
+            "rollout_share": 0.5075757575757576,
+            "revenue_ebitda_mln": 15.520937214852637,
+            "opex_mln": 1.6148200757575757,
+            "capex_mln": 0.0,
+            "net_cf_mln": 13.90611713909506,
+            "cumulative_cf_mln": -93.80155258899654,
+            "discounted_cf_mln": 11.307155746270876
+          },
+          {
+            "month": 16,
+            "active_rooms": 6666.666666666666,
+            "rollout_share": 0.606060606060606,
+            "revenue_ebitda_mln": 18.532462346092696,
+            "opex_mln": 1.7668560606060606,
+            "capex_mln": 0.0,
+            "net_cf_mln": 16.765606285486637,
+            "cumulative_cf_mln": -77.0359463035099,
+            "discounted_cf_mln": 13.445488537473045
+          },
+          {
+            "month": 17,
+            "active_rooms": 7750.0,
+            "rollout_share": 0.7045454545454546,
+            "revenue_ebitda_mln": 21.543987477332767,
+            "opex_mln": 1.9188920454545455,
+            "capex_mln": 0.0,
+            "net_cf_mln": 19.625095431878222,
+            "cumulative_cf_mln": -57.41085087163168,
+            "discounted_cf_mln": 15.523117098812785
+          },
+          {
+            "month": 18,
+            "active_rooms": 8833.333333333332,
+            "rollout_share": 0.8030303030303029,
+            "revenue_ebitda_mln": 24.555512608572823,
+            "opex_mln": 2.07092803030303,
+            "capex_mln": 0.0,
+            "net_cf_mln": 22.484584578269793,
+            "cumulative_cf_mln": -34.92626629336189,
+            "discounted_cf_mln": 17.541303268426518
+          },
+          {
+            "month": 19,
+            "active_rooms": 9916.666666666668,
+            "rollout_share": 0.9015151515151516,
+            "revenue_ebitda_mln": 27.567037739812896,
+            "opex_mln": 2.2229640151515153,
+            "capex_mln": 0.0,
+            "net_cf_mln": 25.34407372466138,
+            "cumulative_cf_mln": -9.58219256870051,
+            "discounted_cf_mln": 19.50128570522526
+          },
+          {
+            "month": 20,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 18.621370302352446,
+            "discounted_cf_mln": 21.40428028714951
+          },
+          {
+            "month": 21,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 46.8249331734054,
+            "discounted_cf_mln": 21.11108051582579
+          },
+          {
+            "month": 22,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 75.02849604445835,
+            "discounted_cf_mln": 20.821897048939828
+          },
+          {
+            "month": 23,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 103.2320589155113,
+            "discounted_cf_mln": 20.536674870414142
+          },
+          {
+            "month": 24,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 131.43562178656427,
+            "discounted_cf_mln": 20.255359717791606
+          },
+          {
+            "month": 25,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 159.63918465761722,
+            "discounted_cf_mln": 19.97789807191222
+          },
+          {
+            "month": 26,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 187.84274752867017,
+            "discounted_cf_mln": 19.70423714673129
+          },
+          {
+            "month": 27,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 216.04631039972313,
+            "discounted_cf_mln": 19.43432487927708
+          },
+          {
+            "month": 28,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 244.24987327077608,
+            "discounted_cf_mln": 19.168109919746026
+          },
+          {
+            "month": 29,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 272.45343614182906,
+            "discounted_cf_mln": 18.90554162173361
+          },
+          {
+            "month": 30,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 300.656999012882,
+            "discounted_cf_mln": 18.64657003259911
+          },
+          {
+            "month": 31,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 328.86056188393496,
+            "discounted_cf_mln": 18.391145883962256
+          },
+          {
+            "month": 32,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 357.0641247549879,
+            "discounted_cf_mln": 18.139220582330122
+          },
+          {
+            "month": 33,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 385.26768762604087,
+            "discounted_cf_mln": 17.89074619985239
+          },
+          {
+            "month": 34,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 413.4712504970938,
+            "discounted_cf_mln": 17.64567546520327
+          },
+          {
+            "month": 35,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 441.6748133681468,
+            "discounted_cf_mln": 17.40396175458828
+          },
+          {
+            "month": 36,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 30.578562871052956,
+            "opex_mln": 2.375,
+            "capex_mln": 0.0,
+            "net_cf_mln": 28.203562871052956,
+            "cumulative_cf_mln": 469.8783762391997,
+            "discounted_cf_mln": 17.165559082874264
+          }
+        ]
+      },
+      "s2": {
+        "id": "s2",
+        "name": "Сценарий 2: Hospitality Full (IT + Киоски + Smart HVAC)",
+        "capex_mln": 374.95,
+        "opex_mln": 46.2,
+        "gross_ebitda_mln": 560.131800482271,
+        "net_cf_runrate_mln": 513.931800482271,
+        "ebitda_share_of_oibda_2025_pct": 7.673038362770836,
+        "discount_rate": 0.18,
+        "payback_runrate_months": 8.754858126657634,
+        "payback_calendar_months": 23.094542490628164,
+        "npv_3y_mln": 326.7724753389081,
+        "irr_annual_pct": 104.70256858615721,
+        "partner_ecosystem_gmv_mln": 0.0,
+        "capex_breakdown_mln": {
+          "it_core_platform": 141.8,
+          "kiosks_88_units": 101.19999999999999,
+          "smart_hvac_6500_rooms": 131.95
+        },
+        "opex_breakdown_mln": {
+          "it_core_cloud_and_support": 28.5,
+          "kiosks_maintenance": 8.2,
+          "smart_hvac_telemetry_sla": 9.5
+        },
+        "ebitda_breakdown_mln": {
+          "reputation": 229.597385539271,
+          "ota_shift": 87.816787443,
+          "ancillary": 118.3923125,
+          "fot_optimization": 56.94,
+          "turnover_reduction": 28.41216,
+          "smart_hvac": 38.973155000000006
+        },
+        "monthly_cashflows": [
+          {
+            "month": 0,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 0.0,
+            "capex_mln": 18.2,
+            "net_cf_mln": -18.2,
+            "cumulative_cf_mln": -18.2,
+            "discounted_cf_mln": -18.2
+          },
+          {
+            "month": 1,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 0.0,
+            "net_cf_mln": -1.3475,
+            "cumulative_cf_mln": -19.5475,
+            "discounted_cf_mln": -1.329041696961616
+          },
+          {
+            "month": 2,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 0.0,
+            "net_cf_mln": -1.3475,
+            "cumulative_cf_mln": -20.895,
+            "discounted_cf_mln": -1.3108362391559274
+          },
+          {
+            "month": 3,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 0.0,
+            "net_cf_mln": -1.3475,
+            "cumulative_cf_mln": -22.2425,
+            "discounted_cf_mln": -1.2928801630623945
+          },
+          {
+            "month": 4,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 40.04333333333333,
+            "net_cf_mln": -41.390833333333326,
+            "cumulative_cf_mln": -63.633333333333326,
+            "discounted_cf_mln": -39.16909173952314
+          },
+          {
+            "month": 5,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -16.89083333333333,
+            "cumulative_cf_mln": -80.52416666666666,
+            "discounted_cf_mln": -15.765227429094239
+          },
+          {
+            "month": 6,
+            "active_rooms": 116.66666666666666,
+            "rollout_share": 0.010606060606060605,
+            "revenue_ebitda_mln": 0.4950659852747345,
+            "opex_mln": 1.3740416666666666,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -16.422309014725265,
+            "cumulative_cf_mln": -96.94647568139192,
+            "discounted_cf_mln": -15.117960846238912
+          },
+          {
+            "month": 7,
+            "active_rooms": 233.33333333333331,
+            "rollout_share": 0.02121212121212121,
+            "revenue_ebitda_mln": 0.990131970549469,
+            "opex_mln": 1.4005833333333333,
+            "capex_mln": 64.14333333333333,
+            "net_cf_mln": -64.55378469611719,
+            "cumulative_cf_mln": -161.5002603775091,
+            "discounted_cf_mln": -58.61253950801822
+          },
+          {
+            "month": 8,
+            "active_rooms": 350.0,
+            "rollout_share": 0.031818181818181815,
+            "revenue_ebitda_mln": 1.4851979558242034,
+            "opex_mln": 1.427125,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -15.485260377509128,
+            "cumulative_cf_mln": -176.98552075501823,
+            "discounted_cf_mln": -13.86746805171424
+          },
+          {
+            "month": 9,
+            "active_rooms": 1041.6666666666665,
+            "rollout_share": 0.09469696969696968,
+            "revenue_ebitda_mln": 4.420232011381557,
+            "opex_mln": 1.5844791666666664,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -12.70758048861844,
+            "cumulative_cf_mln": -189.69310124363668,
+            "discounted_cf_mln": -11.224095770383878
+          },
+          {
+            "month": 10,
+            "active_rooms": 1733.3333333333333,
+            "rollout_share": 0.15757575757575756,
+            "revenue_ebitda_mln": 7.3552660669389125,
+            "opex_mln": 1.7418333333333333,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -9.929900599727752,
+            "cumulative_cf_mln": -199.62300184336442,
+            "discounted_cf_mln": -8.650540194090762
+          },
+          {
+            "month": 11,
+            "active_rooms": 2425.0,
+            "rollout_share": 0.22045454545454546,
+            "revenue_ebitda_mln": 10.290300122496268,
+            "opex_mln": 1.8991875,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -7.152220710837064,
+            "cumulative_cf_mln": -206.7752225542015,
+            "discounted_cf_mln": -6.145384601708465
+          },
+          {
+            "month": 12,
+            "active_rooms": 3116.6666666666665,
+            "rollout_share": 0.2833333333333333,
+            "revenue_ebitda_mln": 13.225334178053622,
+            "opex_mln": 2.056541666666667,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -4.374540821946377,
+            "cumulative_cf_mln": -211.14976337614786,
+            "discounted_cf_mln": -3.707237984700325
+          },
+          {
+            "month": 13,
+            "active_rooms": 3808.3333333333335,
+            "rollout_share": 0.34621212121212125,
+            "revenue_ebitda_mln": 16.160368233610978,
+            "opex_mln": 2.2138958333333334,
+            "capex_mln": 66.04333333333334,
+            "net_cf_mln": -52.096860933055694,
+            "cumulative_cf_mln": -263.2466243092035,
+            "discounted_cf_mln": -43.54510893421072
+          },
+          {
+            "month": 14,
+            "active_rooms": 4500.0,
+            "rollout_share": 0.4090909090909091,
+            "revenue_ebitda_mln": 19.095402289168334,
+            "opex_mln": 2.3712500000000003,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 1.1808189558350026,
+            "cumulative_cf_mln": -262.06580535336855,
+            "discounted_cf_mln": 0.9734664187860671
+          },
+          {
+            "month": 15,
+            "active_rooms": 5583.333333333333,
+            "rollout_share": 0.5075757575757576,
+            "revenue_ebitda_mln": 23.692443581005154,
+            "opex_mln": 2.6177083333333333,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 5.53140191433849,
+            "cumulative_cf_mln": -256.53440343903003,
+            "discounted_cf_mln": 4.497619451572968
+          },
+          {
+            "month": 16,
+            "active_rooms": 6666.666666666666,
+            "rollout_share": 0.606060606060606,
+            "revenue_ebitda_mln": 28.289484872841967,
+            "opex_mln": 2.8641666666666667,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 9.88198487284197,
+            "cumulative_cf_mln": -246.65241856618806,
+            "discounted_cf_mln": 7.925040828991537
+          },
+          {
+            "month": 17,
+            "active_rooms": 7750.0,
+            "rollout_share": 0.7045454545454546,
+            "revenue_ebitda_mln": 32.8865261646788,
+            "opex_mln": 3.110625,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 14.232567831345468,
+            "cumulative_cf_mln": -232.41985073484258,
+            "discounted_cf_mln": 11.25771937413846
+          },
+          {
+            "month": 18,
+            "active_rooms": 8833.333333333332,
+            "rollout_share": 0.8030303030303029,
+            "revenue_ebitda_mln": 37.48356745651561,
+            "opex_mln": 3.3570833333333328,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 18.583150789848943,
+            "cumulative_cf_mln": -213.83669994499365,
+            "discounted_cf_mln": 14.497607574332331
+          },
+          {
+            "month": 19,
+            "active_rooms": 9916.666666666668,
+            "rollout_share": 0.9015151515151516,
+            "revenue_ebitda_mln": 42.08060874835244,
+            "opex_mln": 3.603541666666667,
+            "capex_mln": 0.0,
+            "net_cf_mln": 38.477067081685774,
+            "cumulative_cf_mln": -175.35963286330787,
+            "discounted_cf_mln": 29.606616774040244
+          },
+          {
+            "month": 20,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": -132.5319828231186,
+            "discounted_cf_mln": 32.5028092972261
+          },
+          {
+            "month": 21,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": -89.70433278292934,
+            "discounted_cf_mln": 32.05757983258268
+          },
+          {
+            "month": 22,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": -46.87668274274009,
+            "discounted_cf_mln": 31.618449203100685
+          },
+          {
+            "month": 23,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": -4.049032702550832,
+            "discounted_cf_mln": 31.185333865813426
+          },
+          {
+            "month": 24,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 38.77861733763842,
+            "discounted_cf_mln": 30.75815142214117
+          },
+          {
+            "month": 25,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 81.60626737782768,
+            "discounted_cf_mln": 30.336820602215102
+          },
+          {
+            "month": 26,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 124.43391741801693,
+            "discounted_cf_mln": 29.92126124941601
+          },
+          {
+            "month": 27,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 167.26156745820617,
+            "discounted_cf_mln": 29.511394305124824
+          },
+          {
+            "month": 28,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 210.08921749839544,
+            "discounted_cf_mln": 29.107141793681983
+          },
+          {
+            "month": 29,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 252.9168675385847,
+            "discounted_cf_mln": 28.70842680755286
+          },
+          {
+            "month": 30,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 295.744517578774,
+            "discounted_cf_mln": 28.3151734926964
+          },
+          {
+            "month": 31,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 338.57216761896325,
+            "discounted_cf_mln": 27.927307034134174
+          },
+          {
+            "month": 32,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 381.3998176591525,
+            "discounted_cf_mln": 27.544753641717072
+          },
+          {
+            "month": 33,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 424.2274676993418,
+            "discounted_cf_mln": 27.16744053608706
+          },
+          {
+            "month": 34,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 467.05511773953106,
+            "discounted_cf_mln": 26.795295934831127
+          },
+          {
+            "month": 35,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 509.8827677797203,
+            "discounted_cf_mln": 26.428249038824973
+          },
+          {
+            "month": 36,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 46.677650040189256,
+            "opex_mln": 3.85,
+            "capex_mln": 0.0,
+            "net_cf_mln": 42.827650040189255,
+            "cumulative_cf_mln": 552.7104178199096,
+            "discounted_cf_mln": 26.06623001876374
+          }
+        ]
+      },
+      "s3": {
+        "id": "s3",
+        "name": "Сценарий 3: Holding Synergy (Full + 12x L40S + Экосистема)",
+        "capex_mln": 422.24,
+        "opex_mln": 38.37350227999999,
+        "gross_ebitda_mln": 628.631800482271,
+        "net_cf_runrate_mln": 590.258298202271,
+        "ebitda_share_of_oibda_2025_pct": 8.611394527154397,
+        "discount_rate": 0.18,
+        "payback_runrate_months": 8.584174107220548,
+        "payback_calendar_months": 22.83194596488177,
+        "npv_3y_mln": 385.1234491022699,
+        "irr_annual_pct": 107.3120561689596,
+        "partner_ecosystem_gmv_mln": 1120.0,
+        "capex_breakdown_mln": {
+          "it_core_platform": 141.8,
+          "kiosks_88_units": 101.19999999999999,
+          "smart_hvac_6500_rooms": 131.95,
+          "gpu_cluster_12x_l40s": 35.29,
+          "partner_api_gateways": 12.0
+        },
+        "opex_breakdown_mln": {
+          "it_core_cloud_and_support": 28.5,
+          "kiosks_maintenance": 8.2,
+          "smart_hvac_telemetry_sla": 9.5,
+          "sovereign_gpu_net_savings": -11.326497720000008,
+          "partner_api_support": 3.5
+        },
+        "ebitda_breakdown_mln": {
+          "reputation": 229.597385539271,
+          "ota_shift": 87.816787443,
+          "ancillary": 118.3923125,
+          "fot_optimization": 56.94,
+          "turnover_reduction": 28.41216,
+          "smart_hvac": 38.973155000000006,
+          "partner_synergy": 68.5
+        },
+        "monthly_cashflows": [
+          {
+            "month": 0,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 0.0,
+            "capex_mln": 18.2,
+            "net_cf_mln": -18.2,
+            "cumulative_cf_mln": -18.2,
+            "discounted_cf_mln": -18.2
+          },
+          {
+            "month": 1,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 0.0,
+            "net_cf_mln": -1.3475,
+            "cumulative_cf_mln": -19.5475,
+            "discounted_cf_mln": -1.329041696961616
+          },
+          {
+            "month": 2,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 0.0,
+            "net_cf_mln": -1.3475,
+            "cumulative_cf_mln": -20.895,
+            "discounted_cf_mln": -1.3108362391559274
+          },
+          {
+            "month": 3,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 0.0,
+            "net_cf_mln": -1.3475,
+            "cumulative_cf_mln": -22.2425,
+            "discounted_cf_mln": -1.2928801630623945
+          },
+          {
+            "month": 4,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 40.04333333333333,
+            "net_cf_mln": -41.390833333333326,
+            "cumulative_cf_mln": -63.633333333333326,
+            "discounted_cf_mln": -39.16909173952314
+          },
+          {
+            "month": 5,
+            "active_rooms": 0.0,
+            "rollout_share": 0.0,
+            "revenue_ebitda_mln": 0.0,
+            "opex_mln": 1.3475,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -16.89083333333333,
+            "cumulative_cf_mln": -80.52416666666666,
+            "discounted_cf_mln": -15.765227429094239
+          },
+          {
+            "month": 6,
+            "active_rooms": 116.66666666666666,
+            "rollout_share": 0.010606060606060605,
+            "revenue_ebitda_mln": 0.4950659852747345,
+            "opex_mln": 1.3740416666666666,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -16.422309014725265,
+            "cumulative_cf_mln": -96.94647568139192,
+            "discounted_cf_mln": -15.117960846238912
+          },
+          {
+            "month": 7,
+            "active_rooms": 233.33333333333331,
+            "rollout_share": 0.02121212121212121,
+            "revenue_ebitda_mln": 1.1112178291353274,
+            "opex_mln": 1.1633179163419187,
+            "capex_mln": 111.43333333333334,
+            "net_cf_mln": -111.48543342053993,
+            "cumulative_cf_mln": -208.43190910193186,
+            "discounted_cf_mln": -101.22480659639726
+          },
+          {
+            "month": 8,
+            "active_rooms": 350.0,
+            "rollout_share": 0.031818181818181815,
+            "revenue_ebitda_mln": 1.666826743702991,
+            "opex_mln": 1.1853632995962118,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -15.061869889226552,
+            "cumulative_cf_mln": -223.49377899115842,
+            "discounted_cf_mln": -13.48831045755548
+          },
+          {
+            "month": 9,
+            "active_rooms": 1041.6666666666665,
+            "rollout_share": 0.09469696969696968,
+            "revenue_ebitda_mln": 4.960793880068426,
+            "opex_mln": 1.3160609288895195,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -11.898600382154424,
+            "cumulative_cf_mln": -235.39237937331285,
+            "discounted_cf_mln": -10.509556114355727
+          },
+          {
+            "month": 10,
+            "active_rooms": 1733.3333333333333,
+            "rollout_share": 0.15757575757575756,
+            "revenue_ebitda_mln": 8.25476101643386,
+            "opex_mln": 1.4467585581828277,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -8.735330875082298,
+            "cumulative_cf_mln": -244.12771024839515,
+            "discounted_cf_mln": -7.609877871854349
+          },
+          {
+            "month": 11,
+            "active_rooms": 2425.0,
+            "rollout_share": 0.22045454545454546,
+            "revenue_ebitda_mln": 11.548728152799297,
+            "opex_mln": 1.577456187476136,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -5.57206136801017,
+            "cumulative_cf_mln": -249.69977161640531,
+            "discounted_cf_mln": -4.787668266285468
+          },
+          {
+            "month": 12,
+            "active_rooms": 3116.6666666666665,
+            "rollout_share": 0.2833333333333333,
+            "revenue_ebitda_mln": 14.842695289164732,
+            "opex_mln": 1.708153816769444,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": -2.4087918609380434,
+            "cumulative_cf_mln": -252.10856347734335,
+            "discounted_cf_mln": -2.04134903469326
+          },
+          {
+            "month": 13,
+            "active_rooms": 3808.3333333333335,
+            "rollout_share": 0.34621212121212125,
+            "revenue_ebitda_mln": 18.13666242553017,
+            "opex_mln": 1.838851446062752,
+            "capex_mln": 66.04333333333334,
+            "net_cf_mln": -49.74552235386592,
+            "cumulative_cf_mln": -301.85408583120926,
+            "discounted_cf_mln": -41.579744942249654
+          },
+          {
+            "month": 14,
+            "active_rooms": 4500.0,
+            "rollout_share": 0.4090909090909091,
+            "revenue_ebitda_mln": 21.430629561895604,
+            "opex_mln": 1.96954907535606,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 3.9177471532062125,
+            "cumulative_cf_mln": -297.93633867800304,
+            "discounted_cf_mln": 3.229788336387333
+          },
+          {
+            "month": 15,
+            "active_rooms": 5583.333333333333,
+            "rollout_share": 0.5075757575757576,
+            "revenue_ebitda_mln": 26.589855197166766,
+            "opex_mln": 2.1742562055744945,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 8.872265658258941,
+            "cumulative_cf_mln": -289.0640730197441,
+            "discounted_cf_mln": 7.214097840308618
+          },
+          {
+            "month": 16,
+            "active_rooms": 6666.666666666666,
+            "rollout_share": 0.606060606060606,
+            "revenue_ebitda_mln": 31.749080832437926,
+            "opex_mln": 2.3789633357929283,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 13.826784163311666,
+            "cumulative_cf_mln": -275.23728885643243,
+            "discounted_cf_mln": 11.0886456959719
+          },
+          {
+            "month": 17,
+            "active_rooms": 7750.0,
+            "rollout_share": 0.7045454545454546,
+            "revenue_ebitda_mln": 36.908306467709096,
+            "opex_mln": 2.583670466011363,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 18.781302668364404,
+            "cumulative_cf_mln": -256.45598618806804,
+            "discounted_cf_mln": 14.855691357082149
+          },
+          {
+            "month": 18,
+            "active_rooms": 8833.333333333332,
+            "rollout_share": 0.8030303030303029,
+            "revenue_ebitda_mln": 42.06753210298025,
+            "opex_mln": 2.7883775962297968,
+            "capex_mln": 15.543333333333331,
+            "net_cf_mln": 23.73582117341713,
+            "cumulative_cf_mln": -232.72016501465092,
+            "discounted_cf_mln": 18.51745297222157
+          },
+          {
+            "month": 19,
+            "active_rooms": 9916.666666666668,
+            "rollout_share": 0.9015151515151516,
+            "revenue_ebitda_mln": 47.22675773825143,
+            "opex_mln": 2.9930847264482314,
+            "capex_mln": 0.0,
+            "net_cf_mln": 44.2336730118032,
+            "cumulative_cf_mln": -188.4864920028477,
+            "discounted_cf_mln": 34.03610266313694
+          },
+          {
+            "month": 20,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": -139.2983004859918,
+            "discounted_cf_mln": 37.32995873104266
+          },
+          {
+            "month": 21,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": -90.1101089691359,
+            "discounted_cf_mln": 36.81860608490689
+          },
+          {
+            "month": 22,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": -40.92191745227998,
+            "discounted_cf_mln": 36.314258041444106
+          },
+          {
+            "month": 23,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 8.266274064575938,
+            "discounted_cf_mln": 35.81681865031754
+          },
+          {
+            "month": 24,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 57.454465581431855,
+            "discounted_cf_mln": 35.3261932755358
+          },
+          {
+            "month": 25,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 106.64265709828777,
+            "discounted_cf_mln": 34.842288577448706
+          },
+          {
+            "month": 26,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 155.83084861514368,
+            "discounted_cf_mln": 34.365012494989806
+          },
+          {
+            "month": 27,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 205.0190401319996,
+            "discounted_cf_mln": 33.89427422816207
+          },
+          {
+            "month": 28,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 254.2072316488555,
+            "discounted_cf_mln": 33.42998422076355
+          },
+          {
+            "month": 29,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 303.3954231657114,
+            "discounted_cf_mln": 32.972054143349645
+          },
+          {
+            "month": 30,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 352.5836146825673,
+            "discounted_cf_mln": 32.52039687642871
+          },
+          {
+            "month": 31,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 401.7718061994232,
+            "discounted_cf_mln": 32.07492649388798
+          },
+          {
+            "month": 32,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 450.95999771627913,
+            "discounted_cf_mln": 31.63555824664637
+          },
+          {
+            "month": 33,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 500.14818923313504,
+            "discounted_cf_mln": 31.20220854653131
+          },
+          {
+            "month": 34,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 549.336380749991,
+            "discounted_cf_mln": 30.774794950376407
+          },
+          {
+            "month": 35,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 598.5245722668469,
+            "discounted_cf_mln": 30.353236144336943
+          },
+          {
+            "month": 36,
+            "active_rooms": 11000.0,
+            "rollout_share": 1.0,
+            "revenue_ebitda_mln": 52.385983373522585,
+            "opex_mln": 3.1977918566666657,
+            "capex_mln": 0.0,
+            "net_cf_mln": 49.188191516855916,
+            "cumulative_cf_mln": 647.7127637837028,
+            "discounted_cf_mln": 29.93745192842021
+          }
+        ]
+      }
+    },
+    "sensitivity": {
+      "k_ru_values": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "discount_rates": [
+        0.16,
+        0.18,
+        0.2
+      ],
+      "records": [
+        {
+          "scenario": "s1",
+          "k_ru": 0.25,
+          "discount_rate": 0.16,
+          "gross_ebitda_mln": 309.32279817592234,
+          "net_cf_runrate_mln": 280.82279817592234,
+          "npv_3y_mln": 240.6744264861152,
+          "irr_annual_pct": 143.6997388701803,
+          "payback_calendar_months": 20.455427180572133
+        },
+        {
+          "scenario": "s2",
+          "k_ru": 0.25,
+          "discount_rate": 0.16,
+          "gross_ebitda_mln": 444.89188792884465,
+          "net_cf_runrate_mln": 398.69188792884466,
+          "npv_3y_mln": 189.97685865787506,
+          "irr_annual_pct": 65.0041039464305,
+          "payback_calendar_months": 25.751522468825375
+        },
+        {
+          "scenario": "s1",
+          "k_ru": 0.25,
+          "discount_rate": 0.18,
+          "gross_ebitda_mln": 309.32279817592234,
+          "net_cf_runrate_mln": 280.82279817592234,
+          "npv_3y_mln": 229.09535480068823,
+          "irr_annual_pct": 143.6997388701803,
+          "payback_calendar_months": 20.455427180572133
+        },
+        {
+          "scenario": "s2",
+          "k_ru": 0.25,
+          "discount_rate": 0.18,
+          "gross_ebitda_mln": 444.89188792884465,
+          "net_cf_runrate_mln": 398.69188792884466,
+          "npv_3y_mln": 176.0868562740563,
+          "irr_annual_pct": 65.0041039464305,
+          "payback_calendar_months": 25.751522468825375
+        },
+        {
+          "scenario": "s1",
+          "k_ru": 0.25,
+          "discount_rate": 0.2,
+          "gross_ebitda_mln": 309.32279817592234,
+          "net_cf_runrate_mln": 280.82279817592234,
+          "npv_3y_mln": 218.1611987363677,
+          "irr_annual_pct": 143.6997388701803,
+          "payback_calendar_months": 20.455427180572133
+        },
+        {
+          "scenario": "s2",
+          "k_ru": 0.25,
+          "discount_rate": 0.2,
+          "gross_ebitda_mln": 444.89188792884465,
+          "net_cf_runrate_mln": 398.69188792884466,
+          "npv_3y_mln": 163.02408898254822,
+          "irr_annual_pct": 65.0041039464305,
+          "payback_calendar_months": 25.751522468825375
+        },
+        {
+          "scenario": "s1",
+          "k_ru": 0.5,
+          "discount_rate": 0.16,
+          "gross_ebitda_mln": 366.9427544526355,
+          "net_cf_runrate_mln": 338.4427544526355,
+          "npv_3y_mln": 318.6961785023009,
+          "irr_annual_pct": 182.51265868298537,
+          "payback_calendar_months": 19.33975113756054
+        },
+        {
+          "scenario": "s2",
+          "k_ru": 0.5,
+          "discount_rate": 0.16,
+          "gross_ebitda_mln": 560.131800482271,
+          "net_cf_runrate_mln": 513.931800482271,
+          "npv_3y_mln": 346.02036269024666,
+          "irr_annual_pct": 104.70256858615721,
+          "payback_calendar_months": 23.094542490628164
+        },
+        {
+          "scenario": "s1",
+          "k_ru": 0.5,
+          "discount_rate": 0.18,
+          "gross_ebitda_mln": 366.9427544526355,
+          "net_cf_runrate_mln": 338.4427544526355,
+          "npv_3y_mln": 304.43816433311406,
+          "irr_annual_pct": 182.51265868298537,
+          "payback_calendar_months": 19.33975113756054
+        },
+        {
+          "scenario": "s2",
+          "k_ru": 0.5,
+          "discount_rate": 0.18,
+          "gross_ebitda_mln": 560.131800482271,
+          "net_cf_runrate_mln": 513.931800482271,
+          "npv_3y_mln": 326.7724753389081,
+          "irr_annual_pct": 104.70256858615721,
+          "payback_calendar_months": 23.094542490628164
+        },
+        {
+          "scenario": "s1",
+          "k_ru": 0.5,
+          "discount_rate": 0.2,
+          "gross_ebitda_mln": 366.9427544526355,
+          "net_cf_runrate_mln": 338.4427544526355,
+          "npv_3y_mln": 290.96674591633854,
+          "irr_annual_pct": 182.51265868298537,
+          "payback_calendar_months": 19.33975113756054
+        },
+        {
+          "scenario": "s2",
+          "k_ru": 0.5,
+          "discount_rate": 0.2,
+          "gross_ebitda_mln": 560.131800482271,
+          "net_cf_runrate_mln": 513.931800482271,
+          "npv_3y_mln": 308.63518334249,
+          "irr_annual_pct": 104.70256858615721,
+          "payback_calendar_months": 23.094542490628164
+        },
+        {
+          "scenario": "s1",
+          "k_ru": 0.75,
+          "discount_rate": 0.16,
+          "gross_ebitda_mln": 425.00741452712225,
+          "net_cf_runrate_mln": 396.50741452712225,
+          "npv_3y_mln": 397.320092888481,
+          "irr_annual_pct": 221.09737597655402,
+          "payback_calendar_months": 18.492218354087747
+        },
+        {
+          "scenario": "s2",
+          "k_ru": 0.75,
+          "discount_rate": 0.16,
+          "gross_ebitda_mln": 676.2611206312446,
+          "net_cf_runrate_mln": 630.0611206312445,
+          "npv_3y_mln": 503.26819146260675,
+          "irr_annual_pct": 144.71574655974905,
+          "payback_calendar_months": 21.40027505642284
+        },
+        {
+          "scenario": "s1",
+          "k_ru": 0.75,
+          "discount_rate": 0.18,
+          "gross_ebitda_mln": 425.00741452712225,
+          "net_cf_runrate_mln": 396.50741452712225,
+          "npv_3y_mln": 380.3624604840493,
+          "irr_annual_pct": 221.09737597655402,
+          "payback_calendar_months": 18.492218354087747
+        },
+        {
+          "scenario": "s2",
+          "k_ru": 0.75,
+          "discount_rate": 0.18,
+          "gross_ebitda_mln": 676.2611206312446,
+          "net_cf_runrate_mln": 630.0611206312445,
+          "npv_3y_mln": 478.62106764077856,
+          "irr_annual_pct": 144.71574655974905,
+          "payback_calendar_months": 21.40027505642284
+        },
+        {
+          "scenario": "s1",
+          "k_ru": 0.75,
+          "discount_rate": 0.2,
+          "gross_ebitda_mln": 425.00741452712225,
+          "net_cf_runrate_mln": 396.50741452712225,
+          "npv_3y_mln": 364.33419743331433,
+          "irr_annual_pct": 221.09737597655402,
+          "payback_calendar_months": 18.492218354087747
+        },
+        {
+          "scenario": "s2",
+          "k_ru": 0.75,
+          "discount_rate": 0.2,
+          "gross_ebitda_mln": 676.2611206312446,
+          "net_cf_runrate_mln": 630.0611206312445,
+          "npv_3y_mln": 455.37008637644135,
+          "irr_annual_pct": 144.71574655974905,
+          "payback_calendar_months": 21.40027505642284
+        }
+      ],
+      "s1": {
+        "0.25": {
+          "0.16": {
+            "gross_ebitda_mln": 309.32279817592234,
+            "net_cf_runrate_mln": 280.82279817592234,
+            "npv_3y_mln": 240.6744264861152,
+            "irr_annual_pct": 143.6997388701803,
+            "payback_calendar_months": 20.455427180572133
+          },
+          "0.18": {
+            "gross_ebitda_mln": 309.32279817592234,
+            "net_cf_runrate_mln": 280.82279817592234,
+            "npv_3y_mln": 229.09535480068823,
+            "irr_annual_pct": 143.6997388701803,
+            "payback_calendar_months": 20.455427180572133
+          },
+          "0.20": {
+            "gross_ebitda_mln": 309.32279817592234,
+            "net_cf_runrate_mln": 280.82279817592234,
+            "npv_3y_mln": 218.1611987363677,
+            "irr_annual_pct": 143.6997388701803,
+            "payback_calendar_months": 20.455427180572133
+          }
+        },
+        "0.50": {
+          "0.16": {
+            "gross_ebitda_mln": 366.9427544526355,
+            "net_cf_runrate_mln": 338.4427544526355,
+            "npv_3y_mln": 318.6961785023009,
+            "irr_annual_pct": 182.51265868298537,
+            "payback_calendar_months": 19.33975113756054
+          },
+          "0.18": {
+            "gross_ebitda_mln": 366.9427544526355,
+            "net_cf_runrate_mln": 338.4427544526355,
+            "npv_3y_mln": 304.43816433311406,
+            "irr_annual_pct": 182.51265868298537,
+            "payback_calendar_months": 19.33975113756054
+          },
+          "0.20": {
+            "gross_ebitda_mln": 366.9427544526355,
+            "net_cf_runrate_mln": 338.4427544526355,
+            "npv_3y_mln": 290.96674591633854,
+            "irr_annual_pct": 182.51265868298537,
+            "payback_calendar_months": 19.33975113756054
+          }
+        },
+        "0.75": {
+          "0.16": {
+            "gross_ebitda_mln": 425.00741452712225,
+            "net_cf_runrate_mln": 396.50741452712225,
+            "npv_3y_mln": 397.320092888481,
+            "irr_annual_pct": 221.09737597655402,
+            "payback_calendar_months": 18.492218354087747
+          },
+          "0.18": {
+            "gross_ebitda_mln": 425.00741452712225,
+            "net_cf_runrate_mln": 396.50741452712225,
+            "npv_3y_mln": 380.3624604840493,
+            "irr_annual_pct": 221.09737597655402,
+            "payback_calendar_months": 18.492218354087747
+          },
+          "0.20": {
+            "gross_ebitda_mln": 425.00741452712225,
+            "net_cf_runrate_mln": 396.50741452712225,
+            "npv_3y_mln": 364.33419743331433,
+            "irr_annual_pct": 221.09737597655402,
+            "payback_calendar_months": 18.492218354087747
+          }
+        }
+      },
+      "s2": {
+        "0.25": {
+          "0.16": {
+            "gross_ebitda_mln": 444.89188792884465,
+            "net_cf_runrate_mln": 398.69188792884466,
+            "npv_3y_mln": 189.97685865787506,
+            "irr_annual_pct": 65.0041039464305,
+            "payback_calendar_months": 25.751522468825375
+          },
+          "0.18": {
+            "gross_ebitda_mln": 444.89188792884465,
+            "net_cf_runrate_mln": 398.69188792884466,
+            "npv_3y_mln": 176.0868562740563,
+            "irr_annual_pct": 65.0041039464305,
+            "payback_calendar_months": 25.751522468825375
+          },
+          "0.20": {
+            "gross_ebitda_mln": 444.89188792884465,
+            "net_cf_runrate_mln": 398.69188792884466,
+            "npv_3y_mln": 163.02408898254822,
+            "irr_annual_pct": 65.0041039464305,
+            "payback_calendar_months": 25.751522468825375
+          }
+        },
+        "0.50": {
+          "0.16": {
+            "gross_ebitda_mln": 560.131800482271,
+            "net_cf_runrate_mln": 513.931800482271,
+            "npv_3y_mln": 346.02036269024666,
+            "irr_annual_pct": 104.70256858615721,
+            "payback_calendar_months": 23.094542490628164
+          },
+          "0.18": {
+            "gross_ebitda_mln": 560.131800482271,
+            "net_cf_runrate_mln": 513.931800482271,
+            "npv_3y_mln": 326.7724753389081,
+            "irr_annual_pct": 104.70256858615721,
+            "payback_calendar_months": 23.094542490628164
+          },
+          "0.20": {
+            "gross_ebitda_mln": 560.131800482271,
+            "net_cf_runrate_mln": 513.931800482271,
+            "npv_3y_mln": 308.63518334249,
+            "irr_annual_pct": 104.70256858615721,
+            "payback_calendar_months": 23.094542490628164
+          }
+        },
+        "0.75": {
+          "0.16": {
+            "gross_ebitda_mln": 676.2611206312446,
+            "net_cf_runrate_mln": 630.0611206312445,
+            "npv_3y_mln": 503.26819146260675,
+            "irr_annual_pct": 144.71574655974905,
+            "payback_calendar_months": 21.40027505642284
+          },
+          "0.18": {
+            "gross_ebitda_mln": 676.2611206312446,
+            "net_cf_runrate_mln": 630.0611206312445,
+            "npv_3y_mln": 478.62106764077856,
+            "irr_annual_pct": 144.71574655974905,
+            "payback_calendar_months": 21.40027505642284
+          },
+          "0.20": {
+            "gross_ebitda_mln": 676.2611206312446,
+            "net_cf_runrate_mln": 630.0611206312445,
+            "npv_3y_mln": 455.37008637644135,
+            "irr_annual_pct": 144.71574655974905,
+            "payback_calendar_months": 21.40027505642284
+          }
+        }
+      }
+    }
+  }
+}
