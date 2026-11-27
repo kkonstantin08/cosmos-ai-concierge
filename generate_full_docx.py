@@ -57,8 +57,9 @@ TOC_SPEC: list[tuple[str, str, bool]] = [
 SOURCES_CATALOG: dict[str, str] = {
     "fz152": (
         "Федеральный закон от 27.07.2006 № 152-ФЗ «О персональных данных» "
-        "(в ред. федеральных законов от 30.11.2024 № 420-ФЗ, от 28.02.2025 № 23-ФЗ, "
-        "от 24.06.2025 № 156-ФЗ, от 23.07.2025 № 233-ФЗ)."
+        "(в ред. федеральных законов от 08.08.2024 № 233-ФЗ, от 28.02.2025 № 23-ФЗ, "
+        "от 24.06.2025 № 156-ФЗ; административная ответственность — КоАП РФ в ред. "
+        "Федерального закона от 30.11.2024 № 420-ФЗ)."
     ),
     "fz572": (
         "Федеральный закон от 29.12.2022 № 572-ФЗ «Об осуществлении идентификации и (или) "
@@ -143,15 +144,16 @@ SOURCES_CATALOG: dict[str, str] = {
     ),
     "mccollough": (
         "McCollough, M. A., Bharadwaj, S. G. The Recovery Paradox: An Examination of Consumer Satisfaction "
-        "in the Service Crash Scenario // Marketing Theory and Applications. — 1992. — Vol. 3. — P. 119."
+        "in Relation to Disconfirmation, Service Quality, and Attribution Based Theories // "
+        "Marketing Theory and Applications. — 1992. — Vol. 3. — P. 119."
     ),
     "choi_mattila": (
         "Choi, S., Mattila, A. S., Bolton, L. E. To Err Is Human(-oid): How Do Consumers React to Robot "
         "Service Failure and Recovery? // Journal of Service Research. — 2021. — Vol. 24, No. 3. — P. 354–371."
     ),
     "rubert": (
-        "Kuratov, Y., Arkhipov, M. Adaptation of Deep Bidirectional Multilingual Transformers for Russian Language "
-        "(RuBERT) // Computational Linguistics and Intellectual Technologies. — 2019. — P. 333–339."
+        "Kuratov, Y., Arkhipov, M. Adaptation of Deep Bidirectional Multilingual Transformers for Russian Language // "
+        "Computational Linguistics and Intellectual Technologies. — 2019. — P. 333–339."
     ),
     "mori": (
         "Mori, M., MacDorman, K. F., Kageki, N. The Uncanny Valley // "
@@ -162,12 +164,12 @@ SOURCES_CATALOG: dict[str, str] = {
         "Cognition. — 2012. — Vol. 125, No. 1. — P. 125–130."
     ),
     "outlines": (
-        "Willard, B. T., Louf, R. Efficient Guided Generation for Large Language Models using Finite-State "
-        "Machine Constrained Decoding (Outlines) // arXiv preprint arXiv:2307.09702. — 2023."
+        "Willard, B. T., Louf, R. Efficient Guided Generation for Large Language Models // "
+        "arXiv preprint arXiv:2307.09702. — 2023."
     ),
     "vllm": (
         "Kwon, W., Li, Z., Zhuang, S., et al. Efficient Memory Management for Large Language Model Serving "
-        "with PagedAttention (vLLM) // SOSP '23: Proceedings of the 29th ACM SIGOPS. — 2023. — P. 611–626."
+        "with PagedAttention // SOSP '23: Proceedings of the 29th ACM SIGOPS. — 2023. — P. 611–626."
     ),
     "awq": (
         "Lin, J., Tang, J., Tang, H., et al. AWQ: Activation-aware Weight Quantization for On-Device LLM "
@@ -721,27 +723,55 @@ def build_document(
             ("φ", False, True),
             ("t", False, True, True),
             ", ",
-            ("e", True, True),
+            ("S", False, True),
+            ("ABSA", False, False, True),
+            ",",
             ("t", False, True, True),
             ", ",
             ("N", False, True),
             ("повт", False, False, True),
-            ", CRI, ",
-            ("v", True, True),
-            ("LTV", False, False, True),
-            ") объединяет макрофазу ",
+            ",",
+            ("t", False, True, True),
+            ", ",
+            ("T", False, True),
+            ("wait", False, False, True),
+            ",",
+            ("t", False, True, True),
+            ", ",
+            ("C", False, True),
+            ("sev", False, False, True),
+            ",",
+            ("t", False, True, True),
+            ", ",
+            ("E", False, True),
+            ("prior", False, False, True),
+            ") без циклического включения индекса CRI объединяет макрофазу ",
             ("φ", False, True),
             ("t", False, True, True),
-            " ∈ {1, 2, 3, 4, 5} (Pre-Arrival, Arrival & Lobby, In-Stay, Check-Out, Post-Stay), вектор поаспектной "
+            " ∈ {1, 2, 3, 4, 5} (Pre-Arrival, Arrival & Lobby, In-Stay, Check-Out, Post-Stay), оценку поаспектной "
             "тональности ",
-            ("e", True, True),
+            ("S", False, True),
+            ("ABSA", False, False, True),
+            ",",
             ("t", False, True, True),
             ", число повторных обращений ",
             ("N", False, True),
             ("повт", False, False, True),
-            ", текущий индекс риска жалобы CRI и профиль лояльности ",
-            ("v", True, True),
-            ("LTV", False, False, True),
+            ",",
+            ("t", False, True, True),
+            ", накопленное время ожидания ",
+            ("T", False, True),
+            ("wait", False, False, True),
+            ",",
+            ("t", False, True, True),
+            ", порог серьезности события ",
+            ("C", False, True),
+            ("sev", False, False, True),
+            ",",
+            ("t", False, True, True),
+            " и приоритет статуса Cosmos Club ",
+            ("E", False, True),
+            ("prior", False, False, True),
             ". На первом этапе внедрения и в реализованном MVP используется детерминированная пороговая политика "
             "маршрутизации ",
             ("π", False, True),
@@ -834,8 +864,8 @@ def build_document(
     p_body(
         "Мета-анализ эмпирических исследований де Матоса и соавт. [[cite:dematos]] показал, что гипотеза «парадокса "
         "восстановления сервиса» (Service Recovery Paradox [[cite:mccollough]]) не является универсальной: компенсированный "
-        "сбой в лучшем случае возвращает удовлетворенность к исходному уровню, но не создает устойчивого бонуса "
-        "лояльности, а повторный сбой («double deviation» — формальная отписка бота на жалобу) резко снижает доверие. "
+        "сбой статистически значимо повышает ситуативную удовлетворенность, однако не создает устойчивого бонуса "
+        "поведенческой лояльности и повторных покупок, а повторный сбой («double deviation» — формальная отписка бота на жалобу) резко снижает доверие. "
         "Экспериментальные исследования Чой, Маттилы и Болтон [[cite:choi_mattila]] подтверждают, что при провале "
         "автономного сервисного робота или бота именно своевременное вмешательство человека сглаживает негативную "
         "реакцию гостя. Для предотвращения повторных ошибок в комплексе внедрен регламент «Golden 15 Minutes»: "
@@ -895,13 +925,13 @@ def build_document(
         FIGURES_DIR / "fig1_hitl_ablation.png",
         1,
         "Архитектура маршрутизации Human-in-the-Loop (CRI v2) и результаты абляции на 100 диалогах",
-        width_mm=162.0,
-        space_before=1.5,
-        space_after=1.5,
+        width_mm=138.0,
+        space_before=1.0,
+        space_after=1.0,
     )
 
     p_body(
-        f"Абляционный эксперимент в прототипе на {cjm['dataset_size']} размеченных диалогах (распределение по фазам "
+        f"Абляционный эксперимент в детерминированном MVP-прототипе на {cjm['dataset_size']} размеченных диалогах (распределение по фазам "
         f"1–5: 12/19/46/12/11; по зонам 1–3: 45/30/25; включая {cjm['emergency_count']} аварийных инцидентов, "
         f"Рисунок 1) подтвердил необходимость аварийного оверрайда: линейная версия CRI v1 пропустила все аварийные "
         f"кейсы ({cjm['emergency_caught_v1']}/{cjm['emergency_count']}, {fmt_ru(cjm['emergency_recall_v1_pct'], 0)}%) "
@@ -952,11 +982,11 @@ def build_document(
         f"вызывает двойные списания на фолио гостя или рассинхронизацию при выезде. В Hospitality Hub реализован "
         f"паттерн Transactional Outbox: заказы сохраняются в локальной БД со статусом PENDING и асинхронно доставляются "
         f"в «1С:Отель 8» (протокол OData v3) с заголовком Idempotency-Key или в Opera FIAS TCP (предварительная "
-        f"проверка PR — Posting Request перед PS — Posting Simple), а Check-Out блокируется барьером HTTP 409 Conflict "
+        f"проверка PI — Posting Inquiry перед PS — Posting Simple), а Check-Out блокируется барьером HTTP 409 Conflict "
         f"до полного погашения очереди. В верифицированном тесте сбоя 1С OData v3 из {pms['odata_1c_outage_test']['repeat_clicks']} "
         f"повторных кликов после первичного HTTP {pms['odata_1c_outage_test']['initial_http_status']} все ретраи "
         f"дедуплицированы (1 списание на {fmt_ru(pms['odata_1c_outage_test']['folio_total_rub'], 0)} руб., дублей: "
-        f"{pms['odata_1c_outage_test']['duplicate_charges']}); в тесте потери ACK Opera FIAS проверка PR исключила "
+        f"{pms['odata_1c_outage_test']['duplicate_charges']}); в тесте потери ACK Opera FIAS проверка PI исключила "
         f"дубль при сумме {fmt_ru(pms['opera_fias_ack_drop_test']['folio_total_rub'], 0)} руб. ({pms['opera_fias_ack_drop_test']['duplicate_charges']} дублей)."
     )
 
@@ -1050,8 +1080,9 @@ def build_document(
         f"(по {kiosk['kiosks_per_hotel']} на отель, CAPEX {fmt_ru(kiosk['capex_mln'], 2)} млн руб., OPEX "
         f"{fmt_ru(kiosk['opex_mln'], 1)} млн руб./год) со сканером паспортов, энкодером ключей и терминалом МИР/СБП. "
         f"В соответствии с ПП РФ от 27.11.2025 № 1912 [[cite:pp1912]] идентификация личности гостя при заселении через "
-        f"терминал выполняется строго через ЕБС / портал Госуслуг либо посредством 5-секундной видеосверки живым "
-        f"оператором, а передача сведений в МВД автоматизирована по регламенту ПП РФ № 713, ФЗ № 109-ФЗ и ПП РФ № 9 [[cite:mvd_reg]]."
+        f"терминал выполняется через ЕБС, портал Госуслуг или водительское удостоверение, а при отсутствии цифрового "
+        f"профиля предусмотрен резервный канал — 5-секундная видеосверка живым оператором СПиР; передача сведений в МВД "
+        f"автоматизирована по регламенту ПП РФ № 713, ФЗ № 109-ФЗ и ПП РФ № 9 [[cite:mvd_reg]]."
     )
 
     add_figure_with_caption(
@@ -1097,7 +1128,7 @@ def build_document(
         f"по методологии Stage-Gate на 18 месяцев с общим бюджетом IT Core {fmt_ru(s1['capex_mln'], 2)} млн руб. (Таблица 3) "
         f"и адаптацией UX под бренды Cosmos Collection 5* («невидимый батлер»), Cosmos Hotels/Selection 4*, "
         f"Cosmos Smart 3* и Cosmos Stay. Для будущего полевого пилота на контрастной паре Фазы 1 (Cosmos Smart "
-        f"Семеновская 120 н. и Cosmos Collection Изумрудный Лес 230 н.) спроектирована квазиэкспериментальная методика "
+        f"Семеновская 120 н. и Cosmos Collection Изумрудный Лес 143 н.) спроектирована квазиэкспериментальная методика "
         f"оценки чистого инкрементального эффекта методом синтетического контроля (Synthetic Control Method, SCM "
         f"[[cite:abadie]]) в связке с Difference-in-Differences, позволяющая изолировать влияние ИИ-консьержа от "
         f"сезонности и макроэкономических сдвигов."
@@ -1316,7 +1347,7 @@ def build_document(
     )
     p_body(
         f"2. Спроектирована событийная микросервисная архитектура и реализован шлюз Hospitality Hub с паттерном "
-        f"Transactional Outbox (1С OData v3, Opera FIAS PR/PS) и детерминированным слоем Guardrails, подтвердивший "
+        f"Transactional Outbox (1С OData v3, Opera FIAS PI/PS) и детерминированным слоем Guardrails, подтвердивший "
         f"{gp['passed_cases']}/{gp['total_cases']} прохождения тестов валидации заказов и 0 дублей списаний.",
         space_after=0.5,
     )
@@ -1355,7 +1386,7 @@ def build_document(
         f"приложения (модули cjm_engine.py, privacy.py, guardrails.py, pms_hub.py, edge_cv_queue.py, finance_model.py). "
         f"Прототип включает в себя: (а) движок CRI v2 + GFS; (б) шлюз Redaction Gateway и RoomSessionFlush; "
         f"(в) валидатор заказов Pydantic с блокировкой ценовых подмен и аллергенов; (г) Transactional Outbox "
-        f"для 1С OData v3 и Opera FIAS PR/PS; (д) оперативную видеоаналитику очередей в RAM (/dev/shm). "
+        f"для 1С OData v3 и Opera FIAS PI/PS; (д) оперативную видеоаналитику очередей в RAM (/dev/shm). "
         f"Сводный снимок верифицированного прогона прототипа показан на Рисунке 5."
     )
     appendix_p2 = cites.resolve_text(
@@ -1388,7 +1419,7 @@ def build_document(
     )
     add_p(appendix_p2, align=WD_ALIGN_PARAGRAPH.JUSTIFY, size=12.0, space_before=0.0, space_after=1.5, indent=12.5)
     p_repo = add_p(
-        "3. Открытый код, тесты (117+ проверок) и веб-презентация размещены на GitHub: ",
+        "3. Открытый код, тесты (125 проверок) и веб-презентация размещены на GitHub: ",
         align=WD_ALIGN_PARAGRAPH.JUSTIFY,
         size=12.0,
         space_before=0.0,

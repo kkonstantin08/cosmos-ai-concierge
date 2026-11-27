@@ -46,6 +46,9 @@ def test_roadmap_phases_exact_totals_and_match_s1_capex() -> None:
     assert [p["phase"] for p in phases] == [0, 1, 2, 3]
     assert phases[0]["start_month"] == 1 and phases[-1]["end_month"] == 18
     assert sum(p["hotels_added"] for p in phases) == 44
+    assert phases[1]["rooms_added"] == 263
+    assert "143 н." in phases[1]["deliverables"]
+    assert phases[2]["cumulative_rooms"] == 4_500
     assert sum(p["rooms_added"] for p in phases) == 11_000
     assert sum(p["capex_mln"] for p in phases) == pytest.approx(141.80)
     assert phases[-1]["cumulative_hotels"] == 44
@@ -147,12 +150,16 @@ def test_kiosks_and_gpu_tokenomics_at_real_674_occupancy() -> None:
     assert kiosks["opex_mln"] == pytest.approx(8.20)
 
     gpu = compute_gpu_tokenomics()
+    days_per_month = 365.0 / 12.0
+    assert gpu["days_per_month"] == pytest.approx(days_per_month)
     assert gpu["occupied_rooms_daily"] == pytest.approx(7_414.0)
     assert gpu["total_turns_per_day"] == pytest.approx(155_694.0)
     assert gpu["llm_turns_per_day"] == pytest.approx(62_277.6)
-    assert gpu["llm_requests_per_month"] == pytest.approx(1_868_328.0)
-    assert gpu["total_api_calls_per_month"] == pytest.approx(1_868_328.0 * 1.15)
-    assert gpu["cloud_annual_mln"] == pytest.approx(1_868_328.0 * 1.15 * 0.925 * 12.0 / 1e6)
+    assert gpu["llm_requests_per_month"] == pytest.approx(62_277.6 * days_per_month)
+    assert gpu["total_api_calls_per_month"] == pytest.approx(62_277.6 * days_per_month * 1.15)
+    assert gpu["cloud_annual_mln"] == pytest.approx(
+        62_277.6 * days_per_month * 1.15 * 0.925 * 12.0 / 1e6
+    )
     assert gpu["gpu_count"] == 12
     assert gpu["active_gpus"] == 8
     assert gpu["standby_gpus"] == 4
@@ -225,6 +232,16 @@ def test_scenario_3_lower_opex_and_separate_partner_gmv() -> None:
     assert s3["partner_ecosystem_gmv_mln"] == pytest.approx(1_120.0)
     assert s3["gross_ebitda_mln"] == pytest.approx(s2["gross_ebitda_mln"] + 68.50)
     assert s3["gross_ebitda_mln"] < s3["partner_ecosystem_gmv_mln"]
+
+    # С 7-го месяца (запуск собственного GPU-кластера) фиксированный OPEX ЦОД не масштабируется долей раскатки (~2%):
+    # в месяце 7 S3 несет полный месячный OPEX своего кластера поверх масштабируемой доли -> выше S2, а в steady-state (мес. 36) ниже S2.
+    s2_cf7 = s2["monthly_cashflows"][7]["opex_mln"]
+    s3_cf7 = s3["monthly_cashflows"][7]["opex_mln"]
+    s2_cf36 = s2["monthly_cashflows"][36]["opex_mln"]
+    s3_cf36 = s3["monthly_cashflows"][36]["opex_mln"]
+    assert s3_cf7 > s2_cf7
+    assert s3_cf36 == pytest.approx(s3["opex_mln"] / 12.0)
+    assert s3_cf36 < s2_cf36
 
 
 def test_sensitivity_matrix_monotonicity() -> None:

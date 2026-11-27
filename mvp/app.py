@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from mvp.pms_hub import (
     HospitalityHub,
+    IdempotencyConflictError,
     OrderValidationError,
     PreCheckoutBarrierError,
     ProtocolType,
@@ -41,7 +42,7 @@ class ConciergeMessageRequest(BaseModel):
     repeat_count: int = Field(default=0, ge=0)
     wait_minutes: float = Field(default=0.0, ge=0.0)
     sla_minutes: float = Field(default=15.0, gt=0.0)
-    vip_prior: float = Field(default=0.0, ge=0.0, le=1.0)
+    vip_prior: float | None = Field(default=None, ge=0.0, le=1.0)
     structured_json: str | dict[str, Any] | None = None
 
     @field_validator("room", "guest_id", "text")
@@ -158,6 +159,8 @@ def create_app(db_path: str = "mvp/artifacts/cosmos_hub.db") -> FastAPI:
                     "sanitized_allergies": exc.sanitized_allergies,
                 },
             )
+        except IdempotencyConflictError as exc:
+            return JSONResponse(status_code=409, content={"detail": exc.detail})
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 

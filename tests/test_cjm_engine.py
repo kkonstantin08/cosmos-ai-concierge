@@ -378,6 +378,41 @@ def test_malfunction_verbs_work_and_payment_edge_cases() -> None:
     assert cant_open.aspect == "checkin_access"
 
 
+def test_negated_allergy_and_ceiling_leak_and_phase_tiebreak() -> None:
+    """Отрицание аллергии не штрафует тональность, реальная протечка потолка ловится в Зону 3, а phase влияет на тай-брейк."""
+    positive_no_allergy = evaluate_turn(
+        DialogueTurn(
+            text="Отличный ужин, аллергии у нас ни на что нет, спасибо официанту!",
+            phase=3,
+        )
+    )
+    assert positive_no_allergy.sentiment_score > 0.0
+    assert positive_no_allergy.severity_floor == pytest.approx(0.0)
+    assert positive_no_allergy.zone_v2 == 1
+
+    ceiling_leak = evaluate_turn(
+        DialogueTurn(
+            text="Потолок течет и капает сверху прямо на кровать",
+            phase=3,
+        )
+    )
+    assert ceiling_leak.severity_floor == pytest.approx(0.85)
+    assert ceiling_leak.cri_v2 >= 0.70
+    assert ceiling_leak.zone_v2 == 3
+    assert ceiling_leak.aspect == "emergency_safety"
+    assert ceiling_leak.emergency_reason is not None
+
+    # Фаза разрешает точный тай-брейк (1.8 vs 1.8) между checkin_access и general_info
+    tie_pre_arrival = evaluate_turn(
+        DialogueTurn(text="Подскажите график оформления и регистрации?", phase=1)
+    )
+    assert tie_pre_arrival.aspect == "checkin_access"
+    tie_in_stay = evaluate_turn(
+        DialogueTurn(text="Подскажите график оформления и регистрации?", phase=3)
+    )
+    assert tie_in_stay.aspect == "general_info"
+
+
 def test_hotel_dialogues_100_schema_and_distribution() -> None:
     """Проверка датасета hotel_dialogues_100.json: ровно 100 уникальных реплик, все фазы/зоны/кейсы."""
     assert DATASET_PATH.exists(), f"Не найден файл датасета {DATASET_PATH}"

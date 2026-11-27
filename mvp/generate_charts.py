@@ -428,7 +428,7 @@ def _generate_fig2_c4_architecture(metrics: dict[str, Any], out_dir: Path) -> Pa
                 ("Smart TV", "Интерфейс в номере,\nголосовой и ТВ-консьерж"),
                 (
                     f"Cosmos Kiosk Pro ({kiosks_cnt} шт.)",
-                    "ПП РФ № 1912: ЕБС/Госуслуги\nили видеосверка 5 с",
+                    "ПП РФ № 1912: ЕБС/Госуслуги\n(резерв СПиР: видео 5 с)",
                 ),
             ],
         ),
@@ -466,7 +466,7 @@ def _generate_fig2_c4_architecture(metrics: dict[str, Any], out_dir: Path) -> Pa
             "Слой 4 · Hospitality Hub, учетные системы PMS/POS и инженерия BMS",
             [
                 ("Transactional Outbox", f"Идемпотентность + Barrier\nPre-Checkout ({barrier_code} -> {checkout_ok_code})"),
-                ("1С:Отель / Opera / TL", "OData v3, Opera FIAS\n(PR Read-before-Retry)"),
+                ("1С:Отель / Opera / TL", "OData v3, Opera FIAS\n(PI Read-before-Retry)"),
                 ("iiko / r_keeper", "Меню room service,\nстоп-лист и фолио"),
                 (
                     f"KNX / BACnet ({_fmt_ru(hvac_rooms, 0)} н.)",
@@ -545,7 +545,7 @@ def _generate_fig2_c4_architecture(metrics: dict[str, Any], out_dir: Path) -> Pa
 
     # Стрелки потоков данных между слоями: 2 боковые стрелки + центральная плашка без наложения на наконечники
     transitions = [
-        (75.5, 70.5, "HTTPS / WSS · ПДн -> токенизация, видеосверка киоска изолирована по ПП РФ № 1912"),
+        (75.5, 70.5, "HTTPS / WSS · ПДн -> токенизация, сверка на киоске (ПП РФ № 1912 и резерв СПиР) изолирована"),
         (53.0, 48.0, "Обезличенный контекст + Token Vault · События Kafka · Семантический кэш Redis"),
         (30.5, 25.5, "Контрактный JSON (Outlines FSM) -> Outbox -> Проводки PMS/POS и уставки KNX"),
     ]
@@ -724,7 +724,7 @@ def _generate_fig3_zero_biometric_cv(metrics: dict[str, Any], out_dir: Path) -> 
         0.50,
         6.72,
         "• Скан паспорта (Smart Engines) строго для рег. учета МВД\n"
-        "• Сверка личности: ЕБС / Госуслуги либо 5-сек. видеооператор\n"
+        "• ПП РФ № 1912: ЕБС / Госуслуги (резерв: видеооператор СПиР)\n"
         "• Данные изолированы от ИИ-консьержа и аналитики холла",
         ha="left",
         va="center",
@@ -1175,7 +1175,7 @@ def _generate_fig5_mvp_dashboard(metrics: dict[str, Any], out_dir: Path) -> Path
         ),
         (
             f"Opera FIAS Read-before-Retry: обрыв ACK (HTTP {t2['initial_http_status']})",
-            f"-> запрос PR ({t2['fias_pr_check_count']}x) -> {t2['folio_charges']} проводка, {t2['duplicate_charges']} дублей",
+            f"-> запрос PI ({t2['fias_pi_check_count']}x) -> {t2['folio_charges']} проводка, {t2['duplicate_charges']} дублей",
             BG_TINT_BLUE,
             COSMOS_NAVY,
         ),
@@ -1187,7 +1187,7 @@ def _generate_fig5_mvp_dashboard(metrics: dict[str, Any], out_dir: Path) -> Path
         ),
         (
             f"Hard Inventory Check: блок аллергии (HTTP {allergy_blk['http_status']}: {allergy_blk['item']})",
-            f"-> стоп-лист блок: {gp['stoplist_blocked']}  ·  подмен цены блок: {gp['price_overrides_blocked']}  ·  аллергии: {gp['allergen_conflicts_blocked']}",
+            f"-> стоп-лист блок: {gp['stoplist_blocked']}  ·  блокировка подмен цены: {gp['price_overrides_blocked']}  ·  аллергии: {gp['allergen_conflicts_blocked']}",
             BG_TINT_GOLD,
             INK_GOLD_DARK,
         ),

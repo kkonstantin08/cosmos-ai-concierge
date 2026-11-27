@@ -161,17 +161,17 @@ def test_opera_fias_read_before_retry_prevents_duplicate_on_ack_drop(tmp_path: P
 
         hub: HospitalityHub = app.state.hub
         assert hub.fias_ps_sent_count == 1
-        pr_before = hub.fias_pr_check_count
+        pi_before = hub.fias_pi_check_count
 
         proc_resp = client.post("/api/outbox/process")
         assert proc_resp.status_code == 200
         proc_body = proc_resp.json()
         assert proc_body["posted_count"] == 1
-        assert proc_body["deduplicated_via_pr_count"] == 1
+        assert proc_body["deduplicated_via_pi_count"] == 1
         assert proc_body["pending_count"] == 0
 
-        # Запрос PR выполнен, а дублирующий PS не отправлялся
-        assert hub.fias_pr_check_count > pr_before
+        # Запрос PI (Posting Inquiry) выполнен, а дублирующий PS (Posting Simple) не отправлялся
+        assert hub.fias_pi_check_count > pi_before
         assert hub.fias_ps_sent_count == 1
 
         folio_after = client.get("/api/pms/folio/512").json()
@@ -789,7 +789,7 @@ def test_checkout_clears_guest_name_vip_prior_and_audit_logs_use_rotated_session
             entry
             for entry in logs
             if entry["event_type"]
-            in {"1C_ODATA_POST", "FIAS_PS_POST", "FIAS_ACK_LOST", "FIAS_PR_CHECK", "OUTBOX_POSTED"}
+            in {"1C_ODATA_POST", "FIAS_PS_POST", "FIAS_ACK_LOST", "FIAS_PI_CHECK", "OUTBOX_POSTED"}
         ]
         assert len(relevant) >= 5
         assert all(entry["session_id"] == new_sid for entry in relevant)
@@ -853,3 +853,113 @@ def test_outbox_fault_state_and_ui_resilience_checks(tmp_path: Path) -> None:
         assert "if (!resp.ok)" in html
         assert "data.status === \"PENDING\"" in html
         assert "mock_fault_state" in html
+        assert "FIAS PI" in html
+
+
+def test_fias_dedup_flag_and_idempotency_payload_mismatch(tmp_path: Path) -> None:
+    """post_opera_fias без read_before_retry не ставит deduplicated_via_pi=True, а смена payload при том же ключе дает 409."""
+    db_file = str(tmp_path / "hub_idem_mismatch.db")
+    app = create_app(db_path=db_file)
+
+    with _AsgiClient(app) as client:
+        hub: HospitalityHub = app.state.hub
+        first = hub.post_opera_fias(
+            room="512",
+            guest_id="g-f1",
+            description="Борщ x1",
+            amount_rub=650.0,
+            idempotency_key="direct-fias-key",
+            read_before_retry=False,
+        )
+        assert first["deduplicated_via_pi"] is False
+        assert first["fias_pi"] is None
+
+        dup_no_pi = hub.post_opera_fias(
+            room="512",
+            guest_id="g-f1",
+            description="Борщ x1",
+            amount_rub=650.0,
+            idempotency_key="direct-fias-key",
+            read_before_retry=False,
+        )
+        assert dup_no_pi["fias_pi"] is None
+        assert dup_no_pi["deduplicated_via_pi"] is False
+
+        ok_order = client.post(
+            "/api/concierge/order",
+            json={
+                "room": "512",
+                "guest_id": "g-order",
+                "item": "Борщ",
+                "qty": 1,
+                "idempotency_key": "shared-idem-001",
+                "protocol": "1C_ODATA_V3",
+            },
+        )
+        assert ok_order.status_code == 201
+
+        mismatch_order = client.post(
+            "/api/concierge/order",
+            json={
+                "room": "512",
+                "guest_id": "g-order",
+                "item": "Сырный суп",
+                "qty": 2,
+                "idempotency_key": "shared-idem-001",
+                "protocol": "1C_ODATA_V3",
+            },
+        )
+        assert mismatch_order.status_code == 409
+
+
+def test_seeded_vip_prior_preserved_and_medical_alert_reason_scrubbed(tmp_path: Path) -> None:
+    """Обычный UI-запрос без vip_prior сохраняет seeded 0.2, а hitl_alerts.reason не хранит клинический диагноз."""
+    db_file = str(tmp_path / "hub_vip_med_reason.db")
+    app = create_app(db_path=db_file)
+
+    with _AsgiClient(app) as client:
+        msg = client.post(
+            "/api/concierge/message",
+            json={
+                "room": "512",
+                "guest_id": "g-512",
+                "text": "Подскажите пароль от Wi-Fi в номере",
+                "phase": 3,
+            },
+        )
+        assert msg.status_code == 200
+        body = msg.json()
+        # 0.15 * 0.2 (seeded vip_prior) = 0.03
+        assert body["cri_v2"] == pytest.approx(0.03, abs=1e-4)
+
+        conn = sqlite3.connect(db_file)
+        try:
+            vip_row = conn.execute("SELECT vip_prior FROM guest_sessions WHERE room = '512'").fetchone()
+        finally:
+            conn.close()
+        assert vip_row == (pytest.approx(0.2),)
+
+        anaph_resp = client.post(
+            "/api/concierge/message",
+            json={
+                "room": "512",
+                "guest_id": "g-512",
+                "text": "Срочно! Начался отек горла и анафилаксия после орехов, тяжело дышать!",
+                "phase": 3,
+            },
+        )
+        assert anaph_resp.status_code == 200
+        assert anaph_resp.json()["zone_v2"] == 3
+        assert anaph_resp.json()["medsi_redirect_required"] is True
+
+        conn = sqlite3.connect(db_file)
+        try:
+            alert_rows = conn.execute("SELECT reason, sanitized_text FROM hitl_alerts").fetchall()
+        finally:
+            conn.close()
+        assert len(alert_rows) == 1
+        stored_reason, stored_text = alert_rows[0]
+        for forbidden_clinical in ("анафилакс", "отек", "дышать", "аллергическ"):
+            assert forbidden_clinical not in stored_reason.lower()
+            assert forbidden_clinical not in stored_text.lower()
+        assert "МЕДСИ" in stored_reason

@@ -630,7 +630,7 @@
           <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
             <div class="card-light card-accent-left" style="padding: 13px 15px;">
               <div class="badge-step">01 / Transactional Outbox</div>
-              <div class="card-title-sm" style="font-size: 13px;">1С OData v3 + Opera FIAS PR</div>
+              <div class="card-title-sm" style="font-size: 13px;">1С OData v3 + Opera FIAS PI</div>
               <p class="card-text-sm" style="margin-top: 4px;">
                 Read-before-Retry дает 0 дублей за 3 повтора (FIAS ACK drop = 0). Pre-Checkout Barrier: <b>409 → 200</b>.
               </p>
@@ -644,9 +644,9 @@
             </div>
             <div class="card-light card-accent-left-blue" style="padding: 13px 15px;">
               <div class="badge-step" style="color: var(--color-blue);">03 / Честный бюджет задержки</div>
-              <div class="card-title-sm" style="font-size: 13px;">CJM ядро в MVP: p95 = 0,41 мс</div>
+              <div class="card-title-sm" style="font-size: 13px;">CJM ядро в MVP: p95 = 0,37 мс</div>
               <p class="card-text-sm" style="margin-top: 4px;">
-                Медиана ядра CRI v2: 0,30 мс (Guardrails p95 = 0,49 мс). Прод-бюджет голоса с VAD endpointing и WAN RTT: ~650–850 мс.
+                Медиана ядра CRI v2: 0,28 мс (Guardrails p95 = 0,52 мс). Прод-бюджет голоса с VAD endpointing и WAN RTT: ~650–850 мс.
               </p>
             </div>
           </div>
@@ -675,12 +675,12 @@
           <div class="card-light card-accent-top-green" style="padding: 12px 15px;">
             <div class="badge-step" style="color: var(--color-green);">01 / Очереди в RAM /dev/shm (вне 572-ФЗ)</div>
             <div class="card-title-sm" style="font-size: 12.5px;">TTL &lt; 66 мс • 0 байт на диске</div>
-            <p class="card-text-sm">В MVP max = 11,71 мс (avg 1,67 мс), 0 биовекторов, закон Литтла W = L / λ (16/16 кадров).</p>
+            <p class="card-text-sm">В MVP max = 8,49 мс (avg 1,50 мс), 0 биовекторов, закон Литтла W = L / λ (16/16 кадров).</p>
           </div>
           <div class="card-light card-accent-top-flame" style="padding: 12px 15px;">
             <div class="badge-step">02 / Сверка личности (ПП РФ № 1912)</div>
-            <div class="card-title-sm" style="font-size: 12.5px;">ЕБС / Госуслуги или 5-сек. видеооператор</div>
-            <p class="card-text-sm">Разделение контуров: идентификация при заселении идет строго по сертифицированному каналу ЕБС или через 5-сек. видеосвязь с СПиР.</p>
+            <div class="card-title-sm" style="font-size: 12.5px;">ЕБС / Госуслуги (резерв: видеооператор)</div>
+            <p class="card-text-sm">Разделение контуров: идентификация при заселении идет по ПП РФ № 1912 (ЕБС / Госуслуги) или через резервную 5-сек. видеосвязь с СПиР.</p>
           </div>
           <div class="card-light card-accent-top-blue" style="padding: 12px 15px;">
             <div class="badge-step" style="color: var(--color-blue);">03 / RedactionGateway &amp; Flush</div>
@@ -712,17 +712,17 @@
           <div class="card-light card-accent-top-blue" style="padding: 12px 15px;">
             <div class="badge-step" style="color: var(--color-blue);">Сц. 1 • IT Core</div>
             <div class="card-title-sm" style="font-size: 13.5px;">Net CF: +338,44 млн ₽/год</div>
-            <p class="card-text-sm">CAPEX: <b>141,80 млн ₽</b> • OPEX: <b>28,50 млн ₽/год</b><br>Окупаемость: <b>19,3 мес.</b> • NPV: <b>304,4 млн ₽</b> • IRR: <b>182,5%</b></p>
+            <p class="card-text-sm">CAPEX: <b>141,80 млн ₽</b> • OPEX: <b>28,50 млн ₽/год</b><br>Окупаемость: <b>19,4 мес.</b> • NPV: <b>303,5 млн ₽</b> • IRR: <b>181,2%</b></p>
           </div>
           <div class="card-light card-accent-top-gold" style="padding: 12px 15px;">
             <div class="badge-step" style="color: var(--color-gold);">Сц. 2 • Full + Киоски + HVAC</div>
             <div class="card-title-sm" style="font-size: 13.5px;">Net CF: +513,93 млн ₽/год</div>
-            <p class="card-text-sm">CAPEX: <b>374,95 млн ₽</b> • OPEX: <b>46,20 млн ₽/год</b><br>Окупаемость: <b>23,1 мес.</b> • NPV: <b>326,8 млн ₽</b> • IRR: <b>104,7%</b> • −2 656 т CO₂/год</p>
+            <p class="card-text-sm">CAPEX: <b>374,95 млн ₽</b> • OPEX: <b>46,20 млн ₽/год</b><br>Окупаемость: <b>23,1 мес.</b> • NPV: <b>325,4 млн ₽</b> • IRR: <b>104,0%</b> • −2 656 т CO₂/год</p>
           </div>
           <div class="card-light card-accent-top-flame" style="padding: 12px 15px;">
             <div class="badge-step">Сц. 3 • Holding + 12× L40S + Партнеры</div>
-            <div class="card-title-sm" style="font-size: 13.5px;">Net CF: +590,26 млн ₽/год</div>
-            <p class="card-text-sm">CAPEX: <b>422,24 млн ₽</b> • OPEX: <b>38,37 млн ₽/год</b> (ниже Сц. 2!)<br>Окупаемость: <b>22,8 мес.</b> • NPV: <b>385,1 млн ₽</b> • IRR: <b>107,3%</b> • GMV 1 120,0 млн ₽/год</p>
+            <div class="card-title-sm" style="font-size: 13.5px;">Net CF: +590,59 млн ₽/год</div>
+            <p class="card-text-sm">CAPEX: <b>422,24 млн ₽</b> • OPEX: <b>38,04 млн ₽/год</b> (ниже Сц. 2!)<br>Окупаемость: <b>23,0 мес.</b> • NPV: <b>379,4 млн ₽</b> • IRR: <b>104,9%</b> • GMV 1 120,0 млн ₽/год</p>
           </div>
         </div>
 
@@ -761,9 +761,9 @@
             <div class="badge-step">ФАЗА 1 • МЕС. 4–6</div>
             <div class="card-title-sm">Контрастный пилот</div>
             <div style="font-size: 12.5px; font-weight: 700; color: var(--color-green); margin: 4px 0 6px;">
-              +2 отелей (всего 2) • 350 н.
+              +2 отелей (всего 2) • 263 н.
             </div>
-            <p class="card-text-sm">Контрастный пилот IT Core (Cosmos Smart Семеновская 120 н. + Cosmos Collection Изумрудный Лес 230 н.)</p>
+            <p class="card-text-sm">Контрастный пилот IT Core (Cosmos Smart Семеновская 120 н. + Cosmos Collection Изумрудный Лес 143 н.)</p>
           </div>
           <div class="card-foot">
             CAPEX: 24,5 млн ₽ (накопл. 42,7)
@@ -842,7 +842,7 @@
         </div>
 
         <div class="slide-status-line">
-          <div><span class="slide-badge-num">09 / 10</span><span>Контрастный пилот в Фазе 1: Семеновская (120 н.) + Изумрудный Лес (230 н.)</span></div>
+          <div><span class="slide-badge-num">09 / 10</span><span>Контрастный пилот в Фазе 1: Семеновская (120 н.) + Изумрудный Лес (143 н.)</span></div>
           <span>Полный охват сети РФ</span>
         </div>
       </section>
@@ -860,9 +860,9 @@
             <div class="badge-step">5 итоговых выводов по задачам исследования</div>
             <div style="font-size: 12.5px; line-height: 1.45;">
               <p style="margin-bottom: 8px;"><b>1. Путь гостя и CRI(t) v2:</b> на 100 диалогах точность зонирования выросла с 52% до 100%, перехват аварий — 20/20, ложные VIP-эскалации — 0/12.</p>
-              <p style="margin-bottom: 8px;"><b>2. Надежность транзакций:</b> FastAPI + Transactional Outbox (1С OData v3 / Opera FIAS PR) обеспечили 0 дублей списаний, барьер выезда 409 → 200 и 14/14 защиту Guardrails (ядро CJM p95 = 0,41 мс).</p>
-              <p style="margin-bottom: 8px;"><b>3. Правовой комплаенс 2026:</b> Zero-Biometric Edge CV в RAM /dev/shm (max 11,71 мс &lt; 66 мс, 0 байт на диске) вне 572-ФЗ; сверка на киоске разделена по ПП РФ № 1912.</p>
-              <p style="margin-bottom: 8px;"><b>4. Экономика USALI 12th:</b> Сц. 1 (141,80 млн ₽) дает Net CF +338,44 млн ₽/год (окупаемость 19,3 мес., IRR 182,5%); Сц. 3 — NPV 385,1 млн ₽ и −2 656 т CO₂/год от Smart HVAC.</p>
+              <p style="margin-bottom: 8px;"><b>2. Надежность транзакций:</b> FastAPI + Transactional Outbox (1С OData v3 / Opera FIAS PI) обеспечили 0 дублей списаний, барьер выезда 409 → 200 и 14/14 защиту Guardrails (ядро CJM p95 = 0,37 мс).</p>
+              <p style="margin-bottom: 8px;"><b>3. Правовой комплаенс 2026:</b> Zero-Biometric Edge CV в RAM /dev/shm (max 8,49 мс &lt; 66 мс, 0 байт на диске) вне 572-ФЗ; сверка на киоске разделена по ПП РФ № 1912.</p>
+              <p style="margin-bottom: 8px;"><b>4. Экономика USALI 12th:</b> Сц. 1 (141,80 млн ₽) дает Net CF +338,44 млн ₽/год (окупаемость 19,4 мес., IRR 181,2%); Сц. 3 — NPV 379,4 млн ₽ и −2 656 т CO₂/год от Smart HVAC.</p>
               <p><b>5. Готовность к внедрению:</b> план Stage-Gate (18 мес., 44 отеля, 11 000 н.) объединяет 4 партнеров (GMV 1 120,0 млн ₽/год) и валидацию методом SCM.</p>
             </div>
           </div>
@@ -871,7 +871,7 @@
             <div class="card-light card-dark" style="padding: 13px 16px;">
               <div class="badge-step">Апробация, код и веб-презентация</div>
               <div style="font-size: 12px; font-weight: 700; line-height: 1.48; margin-top: 4px;">
-                • 117+ автоматизированных pytest-проверок (-W error)<br>
+                • 125 автоматизированных pytest-проверок (-W error)<br>
                 • 20/20 аварий • 14/14 Guardrails • 0 дублей Outbox<br>
                 • GitHub: <a href="https://github.com/kkonstantin08/cosmos-ai-concierge" target="_blank" rel="noopener noreferrer" style="color: #fdba74; text-decoration: underline;">https://github.com/kkonstantin08/cosmos-ai-concierge</a><br>
                 • Slides: <a href="https://kkonstantin08.github.io/cosmos-ai-concierge/" target="_blank" rel="noopener noreferrer" style="color: #93c5fd; text-decoration: underline;">https://kkonstantin08.github.io/cosmos-ai-concierge/</a>
@@ -881,7 +881,7 @@
             <div class="card-light card-accent-top-blue" style="flex: 1; padding: 14px 16px; justify-content: flex-start; gap: 6px;">
               <div class="badge-step" style="color: var(--color-blue);">Ключевые источники (п. 1.5)</div>
               <ol style="padding-left: 16px; font-size: 11.5px; color: var(--text-muted); line-height: 1.44;">
-                <li>152-ФЗ (ч. 5 ст. 18, ст. 10), 572-ФЗ, 402-ФЗ, 323-ФЗ, 420-ФЗ.</li>
+                <li>152-ФЗ (ч. 5 ст. 18, ст. 10), 572-ФЗ, 402-ФЗ, 323-ФЗ; КоАП (420-ФЗ).</li>
                 <li>ПП РФ № 1912 (ЕБС); Приказ РКН № 140.</li>
                 <li>USALI 12th Revised Edition (HFTP, 2024).</li>
                 <li>Anderson C. K. (Cornell CHR, 2012) — RevPAR &amp; Reputation.</li>

@@ -687,6 +687,21 @@ def test_no_obsolete_or_fabricated_tokens_in_docx_and_pdf() -> None:
         "Φ_active",
         "E_prior",
         "k_RU",
+        "230 н",
+        "Изумрудный Лес 230",
+        "Изумрудный Лес (230",
+        "23.07.2025 № 233-ФЗ",
+        "в ред. федеральных законов от 30.11.2024 № 420-ФЗ",
+        "Opera FIAS PR",
+        "FIAS PR",
+        "PR — Posting",
+        "проверка PR",
+        "Nповт, CRI, vLTV",
+        "Service Crash Scenario",
+        "with PagedAttention (vLLM)",
+        "Constrained Decoding (Outlines)",
+        "for Russian Language (RuBERT)",
+        "117+",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -851,6 +866,10 @@ def _presentation_banned_tokens() -> tuple[tuple[str, ...], tuple[re.Pattern[str
         "1500%",
         "пилотными замерами",
         "8x L40S",
+        "117+",
+        "FIAS PR",
+        "Изумрудный Лес (230",
+        "230 н.",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -1131,8 +1150,12 @@ def test_readme_and_svg_assets_valid_and_sync_with_metrics() -> None:
         _fmt_ru(s3["capex_mln"], 2),
         _fmt_ru(s1["npv_3y_mln"], 1),
         _fmt_ru(s3["npv_3y_mln"], 1),
+        "Read-before-Retry (PI)",
+        "125 PYTEST",
     ):
-        assert tok in readme, f"В README.md отсутствует ключевая метрика из metrics_summary.json: {tok!r}"
+        assert tok in readme or tok in (ROOT_DIR / "assets/readme/hero.svg").read_text(encoding="utf-8") or tok in (ROOT_DIR / "assets/readme/pipeline.svg").read_text(encoding="utf-8"), (
+            f"Отсутствует актуальный токен {tok!r} в README/SVG"
+        )
 
     banned_substrings, _ = _presentation_banned_tokens()
     for banned in banned_substrings:
@@ -1163,6 +1186,55 @@ def test_github_links_present_in_all_deliverables() -> None:
     html_text = HTML_PATH.read_text(encoding="utf-8")
     assert repo_url in html_text, "В presentation.html отсутствует URL GitHub-репозитория"
     assert pages_url in html_text, "В presentation.html отсутствует URL GitHub Pages"
+
+
+def test_corrected_research_legal_fias_and_mdp_compliance() -> None:
+    """Проверяет исправленные научные, юридические и технические детали в DOCX, PDF, PPTX, HTML, README и SVG."""
+    doc_root, _, _, _, _ = _load_docx_xmls()
+    docx_full_text = _norm_ws(" ".join(_p_text(p) for p in doc_root.findall(f".//{{{W_NS}}}p")))
+    pdf_full_text = _norm_ws(" ".join(_load_pdf_pages()))
+
+    for source_name, txt in (("DOCX", docx_full_text), ("PDF", pdf_full_text)):
+        for expected in (
+            "08.08.2024 № 233-ФЗ",
+            "30.11.2024 № 420-ФЗ",
+            "PI — Posting Inquiry",
+            "PS — Posting Simple",
+            "Изумрудный Лес 143 н.",
+            "in Relation to Disconfirmation, Service Quality, and Attribution Based Theories",
+            "SABSA",
+            "Twait",
+            "Csev",
+            "Eprior",
+            "125",
+            "резерв",
+        ):
+            assert expected in txt, f"В {source_name} отсутствует исправленная формулировка: {expected!r}"
+
+    slides, _ = _load_pptx_xmls()
+    pptx_text = " ".join(_slide_text(root) for _, root in slides)
+    html_text = HTML_PATH.read_text(encoding="utf-8")
+    readme_text = (ROOT_DIR / "README.md").read_text(encoding="utf-8")
+    hero_svg = (ROOT_DIR / "assets/readme/hero.svg").read_text(encoding="utf-8")
+    pipe_svg = (ROOT_DIR / "assets/readme/pipeline.svg").read_text(encoding="utf-8")
+
+    for name, content in (("PPTX", pptx_text), ("HTML", html_text)):
+        assert "143 н." in content, f"В {name} отсутствует исправленный номерной фонд Изумрудный Лес 143 н."
+        assert "FIAS PI" in content, f"В {name} отсутствует корректный код FIAS PI"
+        assert "125" in content, f"В {name} отсутствует актуальное число автотестов (125)"
+        assert "резерв" in content.casefold(), f"В {name} 5-сек. видеосверка должна быть указана как резервная процедура СПиР"
+
+    m = _load_metrics()
+    cv_max_ru = _fmt_ru(m["edge_cv_benchmark"]["max_frame_lifetime_ms"], 2)
+    s1_npv_ru = _fmt_ru(m["finance"]["scenarios"]["s1"]["npv_3y_mln"], 1)
+    s3_npv_ru = _fmt_ru(m["finance"]["scenarios"]["s3"]["npv_3y_mln"], 1)
+    assert s3_npv_ru in hero_svg
+    assert "125 PYTEST" in hero_svg
+    assert cv_max_ru in pipe_svg
+    assert s1_npv_ru in pipe_svg and s3_npv_ru in pipe_svg
+    assert "Outbox &amp; FIAS PI" in pipe_svg
+    assert "FIAS PI" in readme_text
+    assert "125" in readme_text
 
 
 

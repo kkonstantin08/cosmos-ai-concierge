@@ -248,7 +248,8 @@ _EMERGENCY_RULES: tuple[tuple[str, str, re.Pattern[str]], ...] = (
             r"льет(?:ся)?\s+(?:вод\w*|кипяток\w*|с\s+потолк\w*|из[- ]?под\s+(?:раковин\w*|ванн\w*|труб\w*|батаре\w*))|"
             r"теч[её]т\s+(?:с\s+потолк\w*|по\s+стен\w*|из[- ]?под\s+(?:раковин\w*|ванн\w*|унитаз\w*|труб\w*|батаре\w*)|"
             r"труба|по\s+полу)|"
-            r"капает\s+с\s+потолк|залива(?:ет|ют)\s+(?:номер|пол|ковер|сосед|мебель)|"
+            r"(?:потолок|крыш\w*|стен\w*|труб\w*|батаре\w*|кран\w*|раковин\w*)\s+(?:сильно\s+)?(?:теч[её]т|капает)|"
+            r"капает\s+(?:с\s+потолк|сверху)|залива(?:ет|ют)\s+(?:номер|пол|ковер|сосед|мебель)|"
             r"затопи(?:ло?|ли)|протека(?:ет|ют)\s+(?:потолок|крыш|труб|стояк)|"
             r"лужа\s+(?:по\s+всему|в\s+номер|на\s+полу)|потоп\s+в\s+номер)",
             re.IGNORECASE,
@@ -769,31 +770,35 @@ def _score_clause_sentiment(clause: str) -> tuple[float, bool]:
         if phrase in clause:
             clause_score += weight
 
-    for idx, tok in enumerate(tokens):
-        negated = _has_negation_before(tokens, idx, window=2)
+    # Запятые ограничивают область действия слов отрицания ("аллергии ... нет, спасибо")
+    segments = [seg.strip() for seg in clause.split(",") if seg.strip()]
+    for seg in segments:
+        seg_tokens = _TOKEN_RE.findall(seg)
+        for idx, tok in enumerate(seg_tokens):
+            negated = _has_negation_before(seg_tokens, idx, window=2)
 
-        # Отрицание функционального глагола ("не работает", "оплата не прошла", "не убрано")
-        if negated and any(pat.match(tok) for pat in _MALFUNCTION_VERB_PATTERNS):
-            clause_score -= 0.45 * multiplier
-            has_neg_signal = True
-            continue
-
-        matched_neg = next((w for stem, w in _NEGATIVE_STEMS if tok.startswith(stem)), None)
-        if matched_neg is not None:
-            if negated and any(tok.startswith(c) for c in _CANCELLABLE_NEGATIVE_STEMS):
-                clause_score += 0.20
-            else:
-                clause_score += matched_neg * multiplier
+            # Отрицание функционального глагола ("не работает", "оплата не прошла", "не убрано")
+            if negated and any(pat.match(tok) for pat in _MALFUNCTION_VERB_PATTERNS):
+                clause_score -= 0.45 * multiplier
                 has_neg_signal = True
-            continue
+                continue
 
-        matched_pos = next((w for stem, w in _POSITIVE_STEMS if tok.startswith(stem)), None)
-        if matched_pos is not None:
-            if negated:
-                clause_score -= 0.40 * multiplier
-                has_neg_signal = True
-            else:
-                clause_score += matched_pos
+            matched_neg = next((w for stem, w in _NEGATIVE_STEMS if tok.startswith(stem)), None)
+            if matched_neg is not None:
+                if negated and any(tok.startswith(c) for c in _CANCELLABLE_NEGATIVE_STEMS):
+                    clause_score += 0.20
+                else:
+                    clause_score += matched_neg * multiplier
+                    has_neg_signal = True
+                continue
+
+            matched_pos = next((w for stem, w in _POSITIVE_STEMS if tok.startswith(stem)), None)
+            if matched_pos is not None:
+                if negated:
+                    clause_score -= 0.40 * multiplier
+                    has_neg_signal = True
+                else:
+                    clause_score += matched_pos
 
     if has_neg_signal:
         for phrase, weight in _CHRONIC_COMPLAINT_PHRASES:
@@ -856,8 +861,13 @@ _NEGATED_NOISE_RE = re.compile(
 )
 
 
-def _detect_aspect(normalized_text: str, severity_floor: float, aspect_hint: str | None) -> str:
-    """Классифицирует обращение по одному из 6 целевых аспектов ABSA."""
+def _detect_aspect(
+    normalized_text: str,
+    severity_floor: float,
+    aspect_hint: str | None,
+    phase: int = 3,
+) -> str:
+    """Классифицирует обращение по одному из 6 целевых аспектов ABSA с фазовым тай-брейкером."""
     scores: dict[str, float] = {aspect: 0.0 for aspect in ASPECTS}
     aspect_text = _NEGATED_NOISE_RE.sub("", normalized_text)
 
@@ -874,7 +884,12 @@ def _detect_aspect(normalized_text: str, severity_floor: float, aspect_hint: str
     if best_score <= 0.0:
         return "general_info"
 
-    for aspect in _ASPECT_TIE_PRIORITY:
+    tie_order: tuple[str, ...] = (
+        ("emergency_safety", "f_and_b_allergy", "hvac_comfort", "housekeeping", "general_info", "checkin_access")
+        if phase in (3, 5)
+        else _ASPECT_TIE_PRIORITY
+    )
+    for aspect in tie_order:
         if scores[aspect] == best_score:
             return aspect
     return "general_info"
@@ -882,11 +897,10 @@ def _detect_aspect(normalized_text: str, severity_floor: float, aspect_hint: str
 
 def analyze_absa(text: str, phase: int = 3) -> tuple[float, float, str, str | None]:
     """Анализирует текст гостя и возвращает `(sentiment_score, severity_floor, aspect, emergency_reason)`."""
-    _ = phase  # фаза передается в интерфейс для согласованности конвейера
     normalized = text.lower().replace("ё", "е")
 
     severity_floor, aspect_hint, emergency_reason = _detect_severity_and_hint(normalized)
-    aspect = _detect_aspect(normalized, severity_floor, aspect_hint)
+    aspect = _detect_aspect(normalized, severity_floor, aspect_hint, phase=phase)
 
     clauses = [part.strip() for part in _CLAUSE_SPLIT_RE.split(normalized) if part.strip()]
     total_score = 0.0

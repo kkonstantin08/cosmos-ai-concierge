@@ -27,7 +27,7 @@
     <text x="44" y="250" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="20" fill="#3F3B36">бездублевый биллинг 1С / Opera FIAS и Edge CV в RAM без 572-ФЗ.</text>
 
     <line x1="44" y1="278" x2="112" y2="278" stroke="#C2411C" stroke-width="2.5"/>
-    <text x="128" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600" fill="#57514A">OPEN MVP  ·  120 PYTEST (-W ERROR)  ·  USALI 12TH</text>
+    <text x="128" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600" fill="#57514A">OPEN MVP  ·  125 PYTEST (-W ERROR)  ·  USALI 12TH</text>
   </g>
 
   <!-- Right column: Quantitative CRI(t) v1 vs v2 step-response artifact -->
@@ -87,7 +87,7 @@
     <text x="630" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="34" font-weight="800" fill="#181715">0 Б</text>
     <text x="630" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#6E675F">видео на диск (RAM Edge CV)</text>
 
-    <text x="930" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="34" font-weight="800" fill="#C2411C">+385,1М ₽</text>
+    <text x="930" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="34" font-weight="800" fill="#C2411C">+379,4М ₽</text>
     <text x="930" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#6E675F">NPV за 36 мес. (Сц. 3, USALI)</text>
   </g>
 </svg>

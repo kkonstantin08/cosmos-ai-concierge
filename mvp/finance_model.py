@@ -54,11 +54,11 @@ ROADMAP_PHASE_SPECS: tuple[dict[str, Any], ...] = (
         "start_month": 4,
         "end_month": 6,
         "hotels_added": 2,
-        "rooms_added": 350,
+        "rooms_added": 263,
         "capex_mln": 24.5,
         "deliverables": (
             "Контрастный пилот IT Core (Cosmos Smart Семеновская 120 н. + "
-            "Cosmos Collection Изумрудный Лес 230 н.)"
+            "Cosmos Collection Изумрудный Лес 143 н.)"
         ),
     },
     {
@@ -68,7 +68,7 @@ ROADMAP_PHASE_SPECS: tuple[dict[str, Any], ...] = (
         "start_month": 7,
         "end_month": 12,
         "hotels_added": 12,
-        "rooms_added": 4_150,
+        "rooms_added": 4_237,
         "capex_mln": 48.6,
         "deliverables": (
             "Масштабирование IT Core на кластер Москва (включая ГК «Космос» ВДНХ 1 777 н.)"
@@ -146,7 +146,7 @@ KIOSK_ANNUAL_OPEX_MLN: float = 8.20
 GPU_CONTACTS_PER_OCCUPIED_ROOM_DAY: float = 6.0
 GPU_TURNS_PER_CONTACT: float = 3.5
 GPU_CACHE_HIT_RATE_DEFAULT: float = 0.60
-DAYS_PER_MONTH: float = 30.0
+DAYS_PER_MONTH: float = 365.0 / 12.0
 GPU_RAG_OVERHEAD_FACTOR: float = 1.15
 CLOUD_PROMPT_TOKENS: int = 1_200
 CLOUD_COMPLETION_TOKENS: int = 250
@@ -856,6 +856,7 @@ def _build_scenario_result(
     partner_ecosystem_gmv_mln: float = 0.0,
     pre_m7_gross_ebitda_mln: float | None = None,
     pre_m7_opex_mln: float | None = None,
+    post_m7_fixed_opex_mln: float = 0.0,
 ) -> dict[str, Any]:
     """Assemble full scenario metrics and 36-month phased DCF series."""
     capex_mln = sum(capex_breakdown_mln.values())
@@ -901,7 +902,11 @@ def _build_scenario_result(
                 else ROLLOUT_OPEX_FIXED_FLOOR
                 + (1.0 - ROLLOUT_OPEX_FIXED_FLOOR) * rollout_share
             )
-            opex_m = (active_opex_rate / 12.0) * opex_share
+            if post_m7_fixed_opex_mln > 0.0 and month >= S3_INFRA_ACTIVATION_MONTH:
+                scaled_opex_rate = active_opex_rate - post_m7_fixed_opex_mln
+                opex_m = (post_m7_fixed_opex_mln / 12.0) + (scaled_opex_rate / 12.0) * opex_share
+            else:
+                opex_m = (active_opex_rate / 12.0) * opex_share
 
         net_cf_m = rev_m - opex_m - capex_m
         cumulative_cf += net_cf_m
@@ -1071,6 +1076,7 @@ def _build_all_scenarios(
         partner_ecosystem_gmv_mln=float(partner["partner_ecosystem_gmv_mln"]),
         pre_m7_gross_ebitda_mln=float(s2["gross_ebitda_mln"]),
         pre_m7_opex_mln=float(s2["opex_mln"]),
+        post_m7_fixed_opex_mln=float(gpu["own_annual_opex_mln"]),
     )
 
     return {"s1": s1, "s2": s2, "s3": s3}

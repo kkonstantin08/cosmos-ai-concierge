@@ -22,11 +22,12 @@ def export_docx_to_pdf(
     if not abs_docx.exists():
         raise FileNotFoundError(f"Не найден входной файл DOCX: {abs_docx}")
 
-    if abs_pdf.exists():
-        abs_pdf.unlink()
+    tmp_pdf = abs_pdf.with_name(f".{abs_pdf.stem}.tmp{abs_pdf.suffix}")
+    if tmp_pdf.exists():
+        tmp_pdf.unlink()
 
     docx_posix = str(abs_docx).replace('"', '\\"')
-    pdf_posix = str(abs_pdf).replace('"', '\\"')
+    pdf_posix = str(tmp_pdf).replace('"', '\\"')
 
     script = f'''
 with timeout of 120 seconds
@@ -40,14 +41,17 @@ end timeout
 
     res = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
     if res.returncode != 0:
+        if tmp_pdf.exists():
+            tmp_pdf.unlink()
         raise RuntimeError(
             f"Ошибка экспорта PDF через Microsoft Word (code={res.returncode}): "
             f"stdout={res.stdout!r}, stderr={res.stderr!r}"
         )
 
-    if not abs_pdf.exists() or abs_pdf.stat().st_size == 0:
-        raise RuntimeError(f"Microsoft Word завершился без ошибки, но файл {abs_pdf} не создан.")
+    if not tmp_pdf.exists() or tmp_pdf.stat().st_size == 0:
+        raise RuntimeError(f"Microsoft Word завершился без ошибки, но файл {tmp_pdf} не создан.")
 
+    tmp_pdf.replace(abs_pdf)
     return abs_pdf
 
 

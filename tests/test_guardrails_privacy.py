@@ -706,3 +706,16 @@ def test_guardrails_nested_json_recovery_and_forbids_inf_nan() -> None:
     with pytest.raises(ValidationError):
         HvacAdjustCommand(intent="hvac_adjust", target_temp_c=float("nan"))
 
+
+def test_privacy_masks_anaphylaxis_throat_edema_and_dyspnea() -> None:
+    """Существительные формы анафилаксии, отека горла и одышки маскируются с редиректом в МЕДСИ."""
+    gateway = RedactionGateway(secret_key="cosmos-test-secret-2026")
+    res = gateway.redact("Срочно! Отек горла, анафилаксия и тяжело дышать после десерта с орехами.")
+    assert res.medsi_redirect_required is True
+    assert "medsi_telemedicine_handoff" in res.service_tags
+    assert "diet_nuts_free" in res.service_tags
+    assert "[MEDICAL_CONTEXT_REDACTED]" in res.redacted_text
+    assert "анафилаксия" not in res.redacted_text.lower()
+    assert "отек горла" not in res.redacted_text.lower()
+    assert "тяжело дышать" not in res.redacted_text.lower()
+

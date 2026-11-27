@@ -95,8 +95,8 @@ def test_run_all_benchmarks_generates_valid_metrics_json(tmp_path: Path) -> None
 
     t2 = pms["opera_fias_ack_drop_test"]
     assert t2["initial_http_status"] == 202
-    assert t2["deduplicated_via_pr_count"] == 1
-    assert t2["fias_pr_check_count"] >= 1
+    assert t2["deduplicated_via_pi_count"] == 1
+    assert t2["fias_pi_check_count"] >= 1
     assert t2["fias_ps_sent_count"] == 1
     assert t2["folio_charges"] == 1
     assert t2["duplicate_charges"] == 0
@@ -236,6 +236,8 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     assert "14 500" in fig2_txt
     assert "7 200" in fig2_txt
     assert "110 шт." in fig2_txt
+    assert "PI Read-before-Retry" in fig2_txt
+    assert "PR Read-before-Retry" not in fig2_txt
 
     fig3_txt = captured_texts["fig3_zero_biometric_cv.png"]
     assert "0–20" in fig3_txt
@@ -249,4 +251,6 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     assert "200 диалогов" in fig5_txt
     assert "197/200 точно" in fig5_txt
     assert "NPV 48 мес." in fig5_txt
+    assert "блокировка подмен цены:" in fig5_txt
+    assert "запрос PI (" in fig5_txt
 

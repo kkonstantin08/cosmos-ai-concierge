@@ -718,7 +718,7 @@ def build_slide_6(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
     mvp_cards = [
         (
             "01 / TRANSACTIONAL OUTBOX & SAGA",
-            "1С OData v3 + Opera FIAS PR",
+            "1С OData v3 + Opera FIAS PI",
             f"Read-before-Retry исключает дубли при сбое связи ({odata['duplicate_charges']} дублей за {odata['repeat_clicks']} повтора и FIAS ACK drop={fias['duplicate_charges']}). "
             f"Pre-Checkout Barrier: {barrier['blocked_status_code']} → {barrier['final_status_code']}.",
             COLOR_FLAME,
@@ -786,8 +786,8 @@ def build_slide_7(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
         ),
         (
             "02 / СВЕРКА ЛИЧНОСТИ НА КИОСКЕ (ПП РФ № 1912)",
-            "ЕБС / Госуслуги или 5-сек. видеооператор",
-            "Четкое разграничение контуров: идентификация при заселении проходит строго через сертифицированный канал ЕБС/Госуслуги или короткий видеозвонок оператору СПиР.",
+            "ЕБС / Госуслуги (резерв: видеооператор)",
+            "Четкое разграничение контуров: идентификация при заселении проходит по ПП РФ № 1912 (ЕБС/Госуслуги), а при их отсутствии — через резервный 5-сек. видеозвонок оператору СПиР.",
             COLOR_FLAME,
         ),
         (
@@ -847,7 +847,7 @@ def build_slide_8(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
             f"Net CF: +{fmt_ru(s1['net_cf_runrate_mln'], 2)} млн ₽/год",
             f"CAPEX: {fmt_ru(s1['capex_mln'], 2)} млн ₽  •  OPEX: {fmt_ru(s1['opex_mln'], 2)} млн ₽/год\n"
             f"Окупаемость: {fmt_ru(s1['payback_calendar_months'], 1)} мес.  •  NPV: {fmt_ru(s1['npv_3y_mln'], 1)} млн ₽  •  IRR: {fmt_ru(s1['irr_annual_pct'], 1)}%\n"
-            "Оценка: минимальный CAPEX и быстрая окупаемость (19,3 мес.) без оборудования.",
+            f"Оценка: минимальный CAPEX и быстрая окупаемость ({fmt_ru(s1['payback_calendar_months'], 1)} мес.) без оборудования.",
             COLOR_BLUE,
         ),
         (
@@ -1001,7 +1001,7 @@ def build_slide_10(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> N
             f"перехват критических аварий — {cjm['emergency_caught_v2']}/{cjm['emergency_count']}, ложные VIP-эскалации — 0/12."
         ),
         (
-            f"2. Надежность транзакций: FastAPI + Transactional Outbox (1С OData v3 / Opera FIAS PR) дали 0 дублей списаний, "
+            f"2. Надежность транзакций: FastAPI + Transactional Outbox (1С OData v3 / Opera FIAS PI) дали 0 дублей списаний, "
             f"барьер выезда 409 → 200 и {gp['passed_cases']}/{gp['total_cases']} защиту Guardrails (ядро CJM p95 = {fmt_ru(cjm['latency_ms']['p95'], 2)} мс)."
         ),
         (
@@ -1026,7 +1026,7 @@ def build_slide_10(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> N
     add_para_text(tf_ap, "АПРОБАЦИЯ И КОД ПРОЕКТА (V1.0.0)", 9.2, first=True, bold=True, color=COLOR_FLAME)
     add_para_text(
         tf_ap,
-        "• 117+ автотестов pytest (-W error) • 0 дублей Outbox\n"
+        "• 125 автотестов pytest (-W error) • 0 дублей Outbox\n"
         "• 20/20 аварий • 14/14 Guardrails • 0 Б видео на диск",
         9.2,
         space_before_pt=5,
@@ -1054,7 +1054,7 @@ def build_slide_10(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> N
     tf_src = add_textbox(slide, Inches(8.40), Inches(3.74), Inches(4.10), Inches(2.94))
     add_para_text(tf_src, "КЛЮЧЕВЫЕ ИСТОЧНИКИ (П. 1.5)", 9.2, first=True, bold=True, color=COLOR_BLUE)
     sources = [
-        "1. 152-ФЗ (ч. 5 ст. 18, ст. 10), 572-ФЗ, 402-ФЗ, 323-ФЗ, 420-ФЗ.",
+        "1. 152-ФЗ (ч. 5 ст. 18, ст. 10), 572-ФЗ, 402-ФЗ, 323-ФЗ; КоАП (420-ФЗ).",
         "2. ПП РФ № 1912 (ЕБС и идентификация); Приказ РКН № 140.",
         "3. USALI 12th Revised Edition (HFTP, 2024).",
         "4. Anderson C. K. (Cornell CHR, 2012) — RevPAR & Reputation.",

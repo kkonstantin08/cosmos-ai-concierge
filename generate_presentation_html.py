@@ -721,7 +721,7 @@ def build_html(m: dict[str, Any]) -> str:
           <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
             <div class="card-light card-accent-left" style="padding: 13px 15px;">
               <div class="badge-step">01 / Transactional Outbox</div>
-              <div class="card-title-sm" style="font-size: 13px;">1С OData v3 + Opera FIAS PR</div>
+              <div class="card-title-sm" style="font-size: 13px;">1С OData v3 + Opera FIAS PI</div>
               <p class="card-text-sm" style="margin-top: 4px;">
                 Read-before-Retry дает {odata['duplicate_charges']} дублей за {odata['repeat_clicks']} повтора (FIAS ACK drop = {fias['duplicate_charges']}). Pre-Checkout Barrier: <b>{barrier['blocked_status_code']} → {barrier['final_status_code']}</b>.
               </p>
@@ -770,8 +770,8 @@ def build_html(m: dict[str, Any]) -> str:
           </div>
           <div class="card-light card-accent-top-flame" style="padding: 12px 15px;">
             <div class="badge-step">02 / Сверка личности (ПП РФ № 1912)</div>
-            <div class="card-title-sm" style="font-size: 12.5px;">ЕБС / Госуслуги или 5-сек. видеооператор</div>
-            <p class="card-text-sm">Разделение контуров: идентификация при заселении идет строго по сертифицированному каналу ЕБС или через 5-сек. видеосвязь с СПиР.</p>
+            <div class="card-title-sm" style="font-size: 12.5px;">ЕБС / Госуслуги (резерв: видеооператор)</div>
+            <p class="card-text-sm">Разделение контуров: идентификация при заселении идет по ПП РФ № 1912 (ЕБС / Госуслуги) или через резервную 5-сек. видеосвязь с СПиР.</p>
           </div>
           <div class="card-light card-accent-top-blue" style="padding: 12px 15px;">
             <div class="badge-step" style="color: var(--color-blue);">03 / RedactionGateway &amp; Flush</div>
@@ -847,7 +847,7 @@ def build_html(m: dict[str, Any]) -> str:
         </div>
 
         <div class="slide-status-line">
-          <div><span class="slide-badge-num">09 / 10</span><span>Контрастный пилот в Фазе 1: Семеновская (120 н.) + Изумрудный Лес (230 н.)</span></div>
+          <div><span class="slide-badge-num">09 / 10</span><span>Контрастный пилот в Фазе 1: Семеновская (120 н.) + Изумрудный Лес (143 н.)</span></div>
           <span>Полный охват сети РФ</span>
         </div>
       </section>
@@ -865,7 +865,7 @@ def build_html(m: dict[str, Any]) -> str:
             <div class="badge-step">5 итоговых выводов по задачам исследования</div>
             <div style="font-size: 12.5px; line-height: 1.45;">
               <p style="margin-bottom: 8px;"><b>1. Путь гостя и CRI(t) v2:</b> на {cjm['dataset_size']} диалогах точность зонирования выросла с {fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}% до {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%, перехват аварий — {cjm['emergency_caught_v2']}/{cjm['emergency_count']}, ложные VIP-эскалации — 0/12.</p>
-              <p style="margin-bottom: 8px;"><b>2. Надежность транзакций:</b> FastAPI + Transactional Outbox (1С OData v3 / Opera FIAS PR) обеспечили 0 дублей списаний, барьер выезда 409 → 200 и {gp['passed_cases']}/{gp['total_cases']} защиту Guardrails (ядро CJM p95 = {fmt_ru(cjm['latency_ms']['p95'], 2)} мс).</p>
+              <p style="margin-bottom: 8px;"><b>2. Надежность транзакций:</b> FastAPI + Transactional Outbox (1С OData v3 / Opera FIAS PI) обеспечили 0 дублей списаний, барьер выезда 409 → 200 и {gp['passed_cases']}/{gp['total_cases']} защиту Guardrails (ядро CJM p95 = {fmt_ru(cjm['latency_ms']['p95'], 2)} мс).</p>
               <p style="margin-bottom: 8px;"><b>3. Правовой комплаенс 2026:</b> Zero-Biometric Edge CV в RAM /dev/shm (max {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс &lt; {int(cv['max_frame_lifetime_threshold_ms'])} мс, 0 байт на диске) вне 572-ФЗ; сверка на киоске разделена по ПП РФ № 1912.</p>
               <p style="margin-bottom: 8px;"><b>4. Экономика USALI 12th:</b> Сц. 1 ({fmt_ru(s1['capex_mln'], 2)} млн ₽) дает Net CF +{fmt_ru(s1['net_cf_runrate_mln'], 2)} млн ₽/год (окупаемость {fmt_ru(s1['payback_calendar_months'], 1)} мес., IRR {fmt_ru(s1['irr_annual_pct'], 1)}%); Сц. 3 — NPV {fmt_ru(s3['npv_3y_mln'], 1)} млн ₽ и −{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂/год от Smart HVAC.</p>
               <p><b>5. Готовность к внедрению:</b> план Stage-Gate (18 мес., {hotels} отеля, {rooms} н.) объединяет 4 партнеров (GMV {fmt_ru(s3['partner_ecosystem_gmv_mln'], 1)} млн ₽/год) и валидацию методом SCM.</p>
@@ -876,7 +876,7 @@ def build_html(m: dict[str, Any]) -> str:
             <div class="card-light card-dark" style="padding: 13px 16px;">
               <div class="badge-step">Апробация, код и веб-презентация</div>
               <div style="font-size: 12px; font-weight: 700; line-height: 1.48; margin-top: 4px;">
-                • 117+ автоматизированных pytest-проверок (-W error)<br>
+                • 125 автоматизированных pytest-проверок (-W error)<br>
                 • 20/20 аварий • 14/14 Guardrails • 0 дублей Outbox<br>
                 • GitHub: <a href="{GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer" style="color: #fdba74; text-decoration: underline;">{GITHUB_REPO_URL}</a><br>
                 • Slides: <a href="{GITHUB_PAGES_URL}" target="_blank" rel="noopener noreferrer" style="color: #93c5fd; text-decoration: underline;">{GITHUB_PAGES_URL}</a>
@@ -886,7 +886,7 @@ def build_html(m: dict[str, Any]) -> str:
             <div class="card-light card-accent-top-blue" style="flex: 1; padding: 14px 16px; justify-content: flex-start; gap: 6px;">
               <div class="badge-step" style="color: var(--color-blue);">Ключевые источники (п. 1.5)</div>
               <ol style="padding-left: 16px; font-size: 11.5px; color: var(--text-muted); line-height: 1.44;">
-                <li>152-ФЗ (ч. 5 ст. 18, ст. 10), 572-ФЗ, 402-ФЗ, 323-ФЗ, 420-ФЗ.</li>
+                <li>152-ФЗ (ч. 5 ст. 18, ст. 10), 572-ФЗ, 402-ФЗ, 323-ФЗ; КоАП (420-ФЗ).</li>
                 <li>ПП РФ № 1912 (ЕБС); Приказ РКН № 140.</li>
                 <li>USALI 12th Revised Edition (HFTP, 2024).</li>
                 <li>Anderson C. K. (Cornell CHR, 2012) — RevPAR &amp; Reputation.</li>

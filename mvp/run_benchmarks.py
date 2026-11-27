@@ -578,7 +578,7 @@ async def _run_pms_hub_benchmark_async() -> dict[str, Any]:
             hub_1c: HospitalityHub = app_1c.state.hub
             hub_1c.close()
 
-        # Тест 2: OPERA_FIAS TCP ACK drop + Read-before-Retry (PR)
+        # Тест 2: OPERA_FIAS TCP ACK drop + Read-before-Retry (PI Posting Inquiry -> PS)
         app_fias = create_app(db_path=str(tmp_root / "hub_fias.db"))
         try:
             async with httpx.AsyncClient(
@@ -605,8 +605,8 @@ async def _run_pms_hub_benchmark_async() -> dict[str, Any]:
                 unique_keys_fias = len({c["idempotency_key"] for c in charges_fias})
                 opera_fias_ack_drop_test = {
                     "initial_http_status": first_fias.status_code,
-                    "deduplicated_via_pr_count": int(proc_fias["deduplicated_via_pr_count"]),
-                    "fias_pr_check_count": int(hub_fias.fias_pr_check_count),
+                    "deduplicated_via_pi_count": int(proc_fias["deduplicated_via_pi_count"]),
+                    "fias_pi_check_count": int(hub_fias.fias_pi_check_count),
                     "fias_ps_sent_count": int(hub_fias.fias_ps_sent_count),
                     "folio_charges": len(charges_fias),
                     "duplicate_charges": len(charges_fias) - unique_keys_fias,

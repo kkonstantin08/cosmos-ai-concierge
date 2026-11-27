@@ -79,6 +79,15 @@ class PreCheckoutBarrierError(RuntimeError):
         super().__init__(self.detail)
 
 
+class IdempotencyConflictError(RuntimeError):
+    """Исключение при повторном использовании idempotency_key с другими параметрами заказа."""
+
+    def __init__(self, idempotency_key: str, detail: str) -> None:
+        self.idempotency_key = idempotency_key
+        self.detail = detail
+        super().__init__(self.detail)
+
+
 def _now_iso() -> str:
     """Возвращает текущую метку времени UTC в формате ISO 8601."""
     return datetime.now(timezone.utc).isoformat()
@@ -110,7 +119,7 @@ class HospitalityHub:
         self._fail_next_posts = 0
         self._ack_drop_next = 0
         self.fias_ps_sent_count = 0
-        self.fias_pr_check_count = 0
+        self.fias_pi_check_count = 0
         self._mem_conn: sqlite3.Connection | None = None
 
         if not self._is_memory:
@@ -454,12 +463,12 @@ class HospitalityHub:
             }
 
     def check_fias_posting_exists(self, room: str, idempotency_key: str) -> str | None:
-        """Выполняет FIAS-запрос PR (Posting Inquiry) по таблице фолио перед повторной отправкой PS."""
+        """Выполняет FIAS-запрос PI (Posting Inquiry) по таблице фолио перед повторной отправкой PS (Posting Simple)."""
         clean_room = room.strip()
         if not clean_room:
             raise ValueError("room не может быть пустым")
         with self._lock, self._tx(immediate=True) as conn:
-            self.fias_pr_check_count += 1
+            self.fias_pi_check_count += 1
             row = conn.execute(
                 "SELECT tx_id FROM folio_charges WHERE room = ? AND idempotency_key = ?",
                 (clean_room, idempotency_key),
@@ -467,11 +476,11 @@ class HospitalityHub:
             found_tx = str(row["tx_id"]) if row is not None else None
             self._write_audit_tx(
                 conn,
-                event_type="FIAS_PR_CHECK",
+                event_type="FIAS_PI_CHECK",
                 room=clean_room,
                 session_id=self._get_session_id_tx(conn, clean_room),
                 details={
-                    "frame": f"PR|RN{clean_room}|ID{idempotency_key}|",
+                    "frame": f"PI|RN{clean_room}|ID{idempotency_key}|",
                     "found_tx_id": found_tx,
                 },
             )
@@ -580,7 +589,7 @@ class HospitalityHub:
         idempotency_key: str,
         read_before_retry: bool = False,
     ) -> dict[str, Any]:
-        """Эмулирует протокол Opera FIAS с шаблоном Read-before-Retry (PR -> PS)."""
+        """Эмулирует протокол Opera FIAS с шаблоном Read-before-Retry (PI Posting Inquiry -> PS Posting Simple)."""
         clean_room = room.strip()
         if not clean_room:
             raise ValueError("room не может быть пустым")
@@ -610,9 +619,10 @@ class HospitalityHub:
                     return {
                         "protocol": "OPERA_FIAS",
                         "tx_id": existing_tx_id,
-                        "fias_pr": f"PR|RN{clean_room}|ID{idempotency_key}|",
+                        "fias_pi": f"PI|RN{clean_room}|ID{idempotency_key}|",
                         "fias_ps": None,
-                        "deduplicated_via_pr": True,
+                        "deduplicated": True,
+                        "deduplicated_via_pi": True,
                     }
 
             with self._tx(immediate=True) as conn:
@@ -626,9 +636,10 @@ class HospitalityHub:
                     return {
                         "protocol": "OPERA_FIAS",
                         "tx_id": existing_tx,
-                        "fias_pr": f"PR|RN{clean_room}|ID{idempotency_key}|" if read_before_retry else None,
+                        "fias_pi": f"PI|RN{clean_room}|ID{idempotency_key}|" if read_before_retry else None,
                         "fias_ps": None,
-                        "deduplicated_via_pr": True,
+                        "deduplicated": True,
+                        "deduplicated_via_pi": bool(read_before_retry),
                     }
 
                 tx_id = f"FIAS-{uuid4().hex[:10].upper()}"
@@ -684,9 +695,10 @@ class HospitalityHub:
             return {
                 "protocol": "OPERA_FIAS",
                 "tx_id": tx_id,
-                "fias_pr": f"PR|RN{clean_room}|ID{idempotency_key}|" if read_before_retry else None,
+                "fias_pi": f"PI|RN{clean_room}|ID{idempotency_key}|" if read_before_retry else None,
                 "fias_ps": ps_frame,
-                "deduplicated_via_pr": False,
+                "deduplicated": False,
+                "deduplicated_via_pi": False,
             }
 
     def _dispatch_outbox_entry(
@@ -774,7 +786,7 @@ class HospitalityHub:
                     "outbox_id": outbox_id,
                     "idempotency_key": str(row["idempotency_key"]),
                     "protocol": protocol,
-                    "deduplicated_via_pr": bool(pms_resp.get("deduplicated_via_pr", False)),
+                    "deduplicated_via_pi": bool(pms_resp.get("deduplicated_via_pi", False)),
                 },
             )
         return True, pms_resp, None
@@ -806,13 +818,26 @@ class HospitalityHub:
                 raise ValueError("idempotency_key не может быть пустым")
 
         with self._lock:
-            # 1. Дедупликация по outbox_charges или folio_charges
+            # 1. Дедупликация по outbox_charges или folio_charges с проверкой неизменности payload
             with self._tx() as conn:
+                _, pre_display_map = self._build_guardrails_catalog_tx(conn)
+                requested_canonical_item = pre_display_map.get(item.strip().lower(), item.strip())
+
                 existing_outbox = conn.execute(
                     "SELECT * FROM outbox_charges WHERE idempotency_key = ?",
                     (idem_key,),
                 ).fetchone()
                 if existing_outbox is not None:
+                    if (
+                        str(existing_outbox["room"]) != clean_room
+                        or str(existing_outbox["item_name"]).casefold() != requested_canonical_item.casefold()
+                        or int(existing_outbox["qty"]) != int(qty)
+                    ):
+                        raise IdempotencyConflictError(
+                            idem_key,
+                            f"Конфликт идемпотентности: ключ {idem_key!r} уже использован для другого заказа "
+                            f"(room={existing_outbox['room']}, item={existing_outbox['item_name']}, qty={existing_outbox['qty']}).",
+                        )
                     folio_row = conn.execute(
                         "SELECT tx_id FROM folio_charges WHERE idempotency_key = ?",
                         (idem_key,),
@@ -840,6 +865,24 @@ class HospitalityHub:
                     (idem_key,),
                 ).fetchone()
                 if existing_folio is not None:
+                    stored_desc = str(existing_folio["description"])
+                    stored_item = stored_desc
+                    stored_qty = int(qty)
+                    if " x" in stored_desc:
+                        head, tail = stored_desc.rsplit(" x", 1)
+                        if tail.isdigit():
+                            stored_item = head
+                            stored_qty = int(tail)
+                    if (
+                        str(existing_folio["room"]) != clean_room
+                        or stored_item.casefold() != requested_canonical_item.casefold()
+                        or stored_qty != int(qty)
+                    ):
+                        raise IdempotencyConflictError(
+                            idem_key,
+                            f"Конфликт идемпотентности: ключ {idem_key!r} уже проведен в фолио "
+                            f"(room={existing_folio['room']}, description={stored_desc}).",
+                        )
                     return {
                         "http_status": 200,
                         "status": "POSTED",
@@ -849,8 +892,8 @@ class HospitalityHub:
                         "tx_id": str(existing_folio["tx_id"]),
                         "idempotency_key": idem_key,
                         "room": str(existing_folio["room"]),
-                        "item": str(existing_folio["description"]),
-                        "qty": qty,
+                        "item": stored_item,
+                        "qty": stored_qty,
                         "amount_rub": float(existing_folio["amount_rub"]),
                         "protocol": str(existing_folio["protocol"]),
                         "pms_response": None,
@@ -974,7 +1017,7 @@ class HospitalityHub:
 
             results: list[dict[str, Any]] = []
             posted_count = 0
-            dedup_pr_count = 0
+            dedup_pi_count = 0
 
             for row in pending_rows:
                 outbox_id = int(row["id"])
@@ -985,15 +1028,15 @@ class HospitalityHub:
                 )
                 if posted:
                     posted_count += 1
-                    via_pr = bool(pms_resp and pms_resp.get("deduplicated_via_pr", False))
-                    if via_pr:
-                        dedup_pr_count += 1
+                    via_pi = bool(pms_resp and pms_resp.get("deduplicated_via_pi", False))
+                    if via_pi:
+                        dedup_pi_count += 1
                     results.append(
                         {
                             "outbox_id": outbox_id,
                             "protocol": protocol,
                             "status": "POSTED",
-                            "deduplicated_via_pr": via_pr,
+                            "deduplicated_via_pi": via_pi,
                             "tx_id": (pms_resp or {}).get("Ref_Key") or (pms_resp or {}).get("tx_id"),
                         }
                     )
@@ -1003,7 +1046,7 @@ class HospitalityHub:
                             "outbox_id": outbox_id,
                             "protocol": protocol,
                             "status": "PENDING",
-                            "deduplicated_via_pr": False,
+                            "deduplicated_via_pi": False,
                             "error": err_msg,
                         }
                     )
@@ -1022,7 +1065,7 @@ class HospitalityHub:
             return {
                 "processed_count": len(pending_rows),
                 "posted_count": posted_count,
-                "deduplicated_via_pr_count": dedup_pr_count,
+                "deduplicated_via_pi_count": dedup_pi_count,
                 "pending_count": int(counts_row["pending_cnt"] or 0),
                 "total_posted_count": int(counts_row["posted_cnt"] or 0),
                 "failed_count": int(counts_row["failed_cnt"] or 0),
@@ -1332,7 +1375,7 @@ class HospitalityHub:
         repeat_count: int = 0,
         wait_minutes: float = 0.0,
         sla_minutes: float = 15.0,
-        vip_prior: float = 0.0,
+        vip_prior: float | None = None,
         structured_json: str | dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Выполняет полный цикл обработки сообщения гостя: Redaction -> CRI v2 -> Guardrails/HitL."""
@@ -1345,7 +1388,7 @@ class HospitalityHub:
         if not isinstance(text, str) or not text.strip():
             raise ValueError("text не может быть пустым")
 
-        # 1. Инициализация/обновление сессии и загрузка имени для точной маскировки ФИО
+        # 1. Инициализация/обновление сессии и загрузка имени/VIP-приора (без затирания при None из UI)
         with self._lock, self._tx(immediate=True) as conn:
             session = self._ensure_session_tx(
                 conn,
@@ -1355,6 +1398,7 @@ class HospitalityHub:
                 vip_prior=vip_prior,
             )
             effective_guest_name = session["guest_name"] or None
+            effective_vip_prior = float(session["vip_prior"])
 
         # 2. Шлюз приватности RedactionGateway (до логирования и до внешнего ИИ)
         redaction = self._redactor.redact(
@@ -1370,7 +1414,7 @@ class HospitalityHub:
             repeat_count=repeat_count,
             wait_minutes=wait_minutes,
             sla_minutes=sla_minutes,
-            vip_prior=vip_prior,
+            vip_prior=effective_vip_prior,
         )
         assessment = evaluate_turn(turn)
         mdp_action = select_mdp_action(assessment)
@@ -1438,14 +1482,22 @@ class HospitalityHub:
                 )
 
             if assessment.zone_v2 in (2, 3):
-                alert_reason = (
-                    assessment.emergency_reason
-                    or (
+                raw_reason = assessment.emergency_reason or ""
+                is_clinical_reason = redaction.medsi_redirect_required or any(
+                    marker in raw_reason.lower()
+                    for marker in ("аллерг", "анафилакс", "медицин", "скор")
+                )
+                if is_clinical_reason:
+                    alert_reason = (
+                        "Экстренный медицинский триаж: контекст изолирован и передан в ГК «МЕДСИ» "
+                        "(ст. 10 152-ФЗ / ст. 13 323-ФЗ)"
+                    )
+                else:
+                    alert_reason = raw_reason or (
                         "Эскалация на Duty Manager (Зона 3)"
                         if mdp_action == ACTION_DUTY_MANAGER_ESCALATION
                         else "Требуется проверка супервайзера (Зона 2)"
                     )
-                )
                 alert_status = "ESCALATED" if assessment.zone_v2 == 3 else "PENDING_REVIEW"
                 cursor = conn.execute(
                     """
@@ -1531,6 +1583,7 @@ class HospitalityHub:
 
 __all__ = [
     "HospitalityHub",
+    "IdempotencyConflictError",
     "OrderValidationError",
     "PmsTransientError",
     "PreCheckoutBarrierError",

@@ -1149,7 +1149,7 @@
         const data = await resp.json();
         appendChat(
           "bot",
-          "Outbox обработан: проведено " + data.posted_count + ", дедупликаций по FIAS PR: " + data.deduplicated_via_pr_count + ".",
+          "Outbox обработан: проведено " + data.posted_count + ", дедупликаций по FIAS PI: " + data.deduplicated_via_pi_count + ".",
           [{ cls: "badge-zone1", label: "Outbox Flush" }]
         );
         await refreshState();
