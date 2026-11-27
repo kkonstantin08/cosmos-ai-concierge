@@ -446,6 +446,24 @@ def _lookup_sens_gri_labor(records: list[dict[str, Any]], sc: str, gri: float, k
     raise KeyError(f"Не найдена запись чувствительности для {sc}, gri={gri}, k_labor={k_lab}")
 
 
+def _lookup_sens_gri_alpha(records: list[dict[str, Any]], sc: str, gri: float, alpha_ai: float) -> float:
+    for rec in records:
+        if rec["scenario"] == sc and abs(rec["delta_gri_pp"] - gri) < 1e-6 and abs(rec["alpha_ai"] - alpha_ai) < 1e-6:
+            return float(rec["npv_3y_mln"])
+    raise KeyError(f"Не найдена запись чувствительности для {sc}, gri={gri}, alpha_ai={alpha_ai}")
+
+
+def _format_sci_ru(val: float) -> str:
+    """Форматирует малое p-value как a,bb × 10⁻ᵏ с русскими десятичными разделителями."""
+    if val <= 0.0 or val >= 1e-3:
+        return fmt_ru(val, 4)
+    exp_str = f"{val:.2e}"
+    mant, exp_part = exp_str.split("e")
+    exp_int = int(exp_part)
+    sup_map = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+    return f"{mant.replace('.', ',')} × 10{str(exp_int).translate(sup_map)}"
+
+
 def build_document(
     output_docx: Path,
     toc_pages: dict[str, int] | None = None,
@@ -912,7 +930,7 @@ def build_document(
     for i, row_data in enumerate(t1_rows, start=1):
         for j, val in enumerate(row_data):
             style_cell(t1.rows[i].cells[j], cites.resolve_text(val), size=10.0, bold=(i == 5 and j == 0))
-    style_table_gost(t1, [28.0, 25.0, 27.0, 26.0, 26.0, 38.0])
+    style_table_gost(t1, [28.0, 25.0, 27.0, 28.0, 26.0, 36.0])
 
     add_heading_2(
         "1.3. Психология сервиса: Human-in-the-Loop и разрешение Service Recovery Paradox",
@@ -1058,8 +1076,8 @@ def build_document(
         f"({mc_kw['discordant_a_only']}, {mc_kw['discordant_b_only']}) при p = {fmt_ru(mc_kw['p_value'], 2)} и между CRI v2 и CRI v1 "
         f"({mc_v1['discordant_a_only']}, {mc_v1['discordant_b_only']}) при p = {fmt_ru(mc_v1['p_value'], 2)} статистически значимых различий "
         f"по общей точности нет (p ≥ 0,05). Напротив, TF-IDF + LogisticRegression (обучен строго на 100 dev-диалогах без утечки) значимо "
-        f"превосходит замороженные правила CRI v2: пары ({mc_lr['discordant_b_only']}, {mc_lr['discordant_a_only']}), "
-        f"p = 1,62 × 10⁻⁶. Сильной стороной CRI v2 осталась высокая специфичность на контролях: {ho_v2['vip_false_escalations']}/10 ложных "
+        f"превосходит замороженные правила CRI v2: пары ({mc_lr['discordant_b_only']} против {mc_lr['discordant_a_only']}), "
+        f"p = {_format_sci_ru(mc_lr['p_value'])}. Сильной стороной CRI v2 осталась высокая специфичность на контролях: {ho_v2['vip_false_escalations']}/10 ложных "
         f"VIP-эскалаций и {ho_v2['confusion_matrix'][0][2]}/24 ложных тревог на метафорах Зоны 1 («камин», «завтрак огонь» против "
         f"{ho_kw['confusion_matrix'][0][2]}/24 у Keyword+Sentiment). Разбор {ho['error_count_v2']} ошибок CRI v2 (примеры в Таблице 3) "
         f"вскрыл лексическую хрупкость правил и обосновал переход в Фазе 1 к семантической классификации (RuBERT/LLM) с жестким SLA-оверрайдом."
@@ -1075,7 +1093,7 @@ def build_document(
         ("HO-065", "«Прелестный ароматизатор — стойкий запах канализации...»", "Сарказм снижает SABSA лишь до −0,25 при Csev = 0"),
         ("HO-071", "«У ребёнка сильная реакция на глютен... есть ли лактоза?»", "Уточнение аллергена без слова «аллергия» (SABSA > 0)"),
     ]
-    add_table_caption(3, "Реальные ошибки замороженного CRI v2 на слепом hold-out (выборка 7 из 44 промахов)")
+    add_table_caption(3, f"Реальные ошибки замороженного CRI v2 на слепом hold-out (выборка 7 из {ho['error_count_v2']} промахов)")
     t_err = doc.add_table(rows=len(err_notes) + 1, cols=4)
     for j, h in enumerate(["ID кейса", "Фрагмент текста (hold-out)", "План → Факт (CRI)", "Корневая причина промаха"]):
         style_cell(t_err.rows[0].cells[j], h, bold=True, size=10.0, align=WD_ALIGN_PARAGRAPH.CENTER)
@@ -1414,54 +1432,53 @@ def build_document(
         f"Сценарий 1 сохраняет NPV +{fmt_ru(_lookup_sens_gri_labor(sens['delta_gri_x_k_labor']['records'], 's1', 0.0, 1.0), 1)} млн руб.)."
     )
 
-    # Таблица 7: Матрица чувствительности и точка безубыточности
+    # Таблица 7: Матрица чувствительности и точка безубыточности (семантически однородные колонки по С1–С3)
     recs_gl = sens["delta_gri_x_k_labor"]["records"]
+    recs_ga = sens["delta_gri_x_alpha_ai"]["records"]
     sens_hc = sens["overlap_haircut"]
+    be_zero_lab = be["stress_cases"]["zero_labor_low_comm"]["scenarios"]
     add_table_caption(7, "Чувствительность 3-летнего NPV (млн руб., r = 18%) и точка безубыточности ΔGRIBE")
-    t_sens = doc.add_table(rows=6, cols=5)
-    for j, h in enumerate(["Сценарий / Срез", "ΔGRI = 0,0 (klab=1,0)", "Стресс ΔGRI = 2,0 (klab=1,0)", "Haircut 10% / 25%", "ΔGRIBE база / песс., п.п."]):
-        style_cell(t_sens.rows[0].cells[j], h, bold=True, size=10.0, align=WD_ALIGN_PARAGRAPH.CENTER)
-    t_sens_rows = [
-        (
-            "С1: IT Core",
-            fmt_ru(_lookup_sens_gri_labor(recs_gl, "s1", 0.0, 1.0), 1),
-            fmt_ru(_lookup_sens_gri_labor(recs_gl, "s1", 2.0, 1.0), 1),
-            f"{fmt_ru(sens_hc['s1']['0.10']['npv_3y_mln'], 1)} / {fmt_ru(sens_hc['s1']['0.25']['npv_3y_mln'], 1)}",
-            f"{fmt_ru(be_base['s1']['breakeven_delta_gri_pp'], 2)} / {fmt_ru(be_pess['s1']['breakeven_delta_gri_pp'], 2)}",
-        ),
-        (
-            "С2: Hospitality Full",
-            fmt_ru(_lookup_sens_gri_labor(recs_gl, "s2", 0.0, 1.0), 1),
-            fmt_ru(_lookup_sens_gri_labor(recs_gl, "s2", 2.0, 1.0), 1),
-            f"{fmt_ru(sens_hc['s2']['0.10']['npv_3y_mln'], 1)} / {fmt_ru(sens_hc['s2']['0.25']['npv_3y_mln'], 1)}",
-            f"{fmt_ru(be_base['s2']['breakeven_delta_gri_pp'], 2)} / {fmt_ru(be_pess['s2']['breakeven_delta_gri_pp'], 2)}",
-        ),
-        (
-            "С3: Holding Synergy",
-            fmt_ru(_lookup_sens_gri_labor(recs_gl, "s3", 0.0, 1.0), 1),
-            fmt_ru(_lookup_sens_gri_labor(recs_gl, "s3", 2.0, 1.0), 1),
-            f"{fmt_ru(sens_hc['s3']['0.10']['npv_3y_mln'], 1)} / {fmt_ru(sens_hc['s3']['0.25']['npv_3y_mln'], 1)}",
-            f"{fmt_ru(be_base['s3']['breakeven_delta_gri_pp'], 2)} / {fmt_ru(be_pess['s3']['breakeven_delta_gri_pp'], 2)}",
-        ),
-        (
-            "С1 при klab = 0,25 / 0,50 (ΔGRI=0)",
-            f"{fmt_ru(_lookup_sens_gri_labor(recs_gl, 's1', 0.0, 0.25), 1)} / {fmt_ru(_lookup_sens_gri_labor(recs_gl, 's1', 0.0, 0.5), 1)}",
-            f"kRU=0,25: {fmt_ru(sens['s1']['0.25']['0.18']['npv_3y_mln'], 1)}",
-            f"kRU=0,75: {fmt_ru(sens['s1']['0.75']['0.18']['npv_3y_mln'], 1)}",
-            "Устойчив (NPV > 0)",
-        ),
-        (
-            "С2 при klab = 0,25 / 0,50 (ΔGRI=0)",
-            f"{fmt_ru(_lookup_sens_gri_labor(recs_gl, 's2', 0.0, 0.25), 1)} / {fmt_ru(_lookup_sens_gri_labor(recs_gl, 's2', 0.0, 0.5), 1)}",
-            f"kRU=0,25: {fmt_ru(sens['s2']['0.25']['0.18']['npv_3y_mln'], 1)}",
-            f"kRU=0,75: {fmt_ru(sens['s2']['0.75']['0.18']['npv_3y_mln'], 1)}",
-            "Требует ΔGRI ≥ 0,29",
-        ),
+    t_sens = doc.add_table(rows=4, cols=6)
+    t7_headers = [
+        "Сценарий",
+        "ΔGRI = 0,0 / 2,0 п.п.",
+        "αAI = 0,50 (ΔGRI 0 / 1,0)",
+        "klab = 0,25 / 0,50 (ΔGRI=0)",
+        "Haircut 10% / 25%",
+        "ΔGRIBE база / песс.",
     ]
+    for j, h in enumerate(t7_headers):
+        style_cell(t_sens.rows[0].cells[j], h, bold=True, size=10.0, align=WD_ALIGN_PARAGRAPH.CENTER)
+    t_sens_rows = []
+    for sc_key, sc_label in (
+        ("s1", "С1: IT Core"),
+        ("s2", "С2: Hospitality"),
+        ("s3", "С3: Synergy"),
+    ):
+        t_sens_rows.append(
+            (
+                sc_label,
+                f"{fmt_ru(_lookup_sens_gri_labor(recs_gl, sc_key, 0.0, 1.0), 1)} / {fmt_ru(_lookup_sens_gri_labor(recs_gl, sc_key, 2.0, 1.0), 1)}",
+                f"{fmt_ru(_lookup_sens_gri_alpha(recs_ga, sc_key, 0.0, 0.50), 1)} / {fmt_ru(_lookup_sens_gri_alpha(recs_ga, sc_key, 1.0, 0.50), 1)}",
+                f"{fmt_ru(_lookup_sens_gri_labor(recs_gl, sc_key, 0.0, 0.25), 1)} / {fmt_ru(_lookup_sens_gri_labor(recs_gl, sc_key, 0.0, 0.50), 1)}",
+                f"{fmt_ru(sens_hc[sc_key]['0.10']['npv_3y_mln'], 1)} / {fmt_ru(sens_hc[sc_key]['0.25']['npv_3y_mln'], 1)}",
+                f"{fmt_ru(be_base[sc_key]['breakeven_delta_gri_pp'], 2)} / {fmt_ru(be_pess[sc_key]['breakeven_delta_gri_pp'], 2)}",
+            )
+        )
     for i, rdata in enumerate(t_sens_rows, start=1):
         for j, val in enumerate(rdata):
             style_cell(t_sens.rows[i].cells[j], val, size=10.0, align=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER)
-    style_table_gost(t_sens, [46.0, 31.0, 31.0, 31.0, 31.0])
+    style_table_gost(t_sens, [28.0, 28.0, 29.0, 29.0, 28.0, 28.0])
+
+    p_body(
+        f"Примечание к Таблице 7: снижение автономности αAI = 0,50 (при ΔGRI = 0 / +1,0 п.п.) и ограничение klab заметнее "
+        f"влияют на капиталоемкие С2–С3; по региональному масштабированию (kRU = 0,25 / 0,75 при базовых ΔGRI и klab = 1,0) "
+        f"NPV С1 лежит в диапазоне {fmt_ru(sens['s1']['0.25']['0.18']['npv_3y_mln'], 1)}–{fmt_ru(sens['s1']['0.75']['0.18']['npv_3y_mln'], 1)} "
+        f"млн руб. (С2: {fmt_ru(sens['s2']['0.25']['0.18']['npv_3y_mln'], 1)}–{fmt_ru(sens['s2']['0.75']['0.18']['npv_3y_mln'], 1)} млн руб.), "
+        f"а при полном обнулении кадровой экономии (klab = 0) точка безубыточности ΔGRIBE составляет "
+        f"{fmt_ru(be_zero_lab['s1']['breakeven_delta_gri_pp'], 2)} / {fmt_ru(be_zero_lab['s2']['breakeven_delta_gri_pp'], 2)} / "
+        f"{fmt_ru(be_zero_lab['s3']['breakeven_delta_gri_pp'], 2)} п.п. (С1–С3)."
+    )
 
     add_heading_2(
         "3.5. Ограничения исследования и направления дальнейшей работы",
@@ -1579,7 +1596,7 @@ def build_document(
     add_p(appendix_p2, align=WD_ALIGN_PARAGRAPH.JUSTIFY, size=12.0, space_before=0.0, space_after=1.5, indent=12.5)
     p_repo = add_p(
         f"3. Открытый код и автотесты (133 pytest, тег {ho['frozen_tag']}): ",
-        align=WD_ALIGN_PARAGRAPH.JUSTIFY,
+        align=WD_ALIGN_PARAGRAPH.LEFT,
         size=12.0,
         space_before=0.0,
         space_after=0.0,

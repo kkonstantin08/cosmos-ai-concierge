@@ -334,7 +334,7 @@ def test_docx_margins_table_widths_and_xml_order() -> None:
     assert 1115 <= bottom <= 1150  # 20 мм
 
     tables = body.findall(f"{{{W_NS}}}tbl")
-    assert len(tables) >= 9, f"Ожидались СОДЕРЖАНИЕ + 4 формулы + 4 таблицы, найдено {len(tables)}"
+    assert len(tables) >= 9, f"Ожидались СОДЕРЖАНИЕ + 4 формулы + таблицы данных (>= 9), найдено {len(tables)}"
 
     for idx, tbl in enumerate(tables):
         tbl_pr = tbl.find(f"{{{W_NS}}}tblPr")
@@ -746,6 +746,8 @@ def test_no_obsolete_or_fabricated_tokens_in_docx_and_pdf() -> None:
         "349,1",
         "8,5% OTA",
         "38%",
+        "Требует ΔGRI ≥ 0,29",
+        "С1 при klab = 0,25 / 0,50",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -860,6 +862,8 @@ def test_pdf_page_count_formulas_metrics_and_toc_sync() -> None:
         _fmt_ru(hvac["co2_total_tons"], 0),
         "спроектирован так, чтобы не обрабатывать биометрические",
         "синтетического контроля (SCM)",
+        "αAI = 0,50",
+        "kRU = 0,25 / 0,75",
     ]
     for tok in required_tokens:
         assert tok in full_pdf, f"Ключевое значение из metrics_summary.json отсутствует в PDF: {tok!r}"
