@@ -35,7 +35,7 @@ EXPECTED_FIGURES: tuple[tuple[int, str, str], ...] = (
     (
         1,
         "fig1_hitl_ablation.png",
-        "Рисунок 1 — Архитектура маршрутизации Human-in-the-Loop (CRI v2) и результаты абляции на 100 диалогах",
+        "Рисунок 1 — Архитектура маршрутизации Human-in-the-Loop (CRI v2): функциональный тест (n=100) и независимый hold-out (n=75)",
     ),
     (
         2,
@@ -951,20 +951,77 @@ def _presentation_banned_tokens() -> tuple[tuple[str, ...], tuple[re.Pattern[str
         "FIAS PR",
         "Изумрудный Лес (230",
         "230 н.",
+        "LightGCN",
+        "73 FTE",
+        "73 чел",
+        "+39%",
+        "+2,0 п.п.",
+        "до 88%",
+        "38%",
+        "8,5% OTA",
+        "не подпадает под 572-ФЗ",
+        "выведен из-под сферы 572-ФЗ",
+        "полностью выведен из-под сферы 572-ФЗ",
+        "выведение видеоаналитики очередей из-под 572-ФЗ",
+        "выведение аналитики очередей из-под 572-ФЗ",
+        "вне 572-ФЗ",
+        "вне сферы 572-ФЗ",
+        "без 572-ФЗ",
+        "О внесении изменений в Правила предоставления гостиничных услуг",
+        "379,4",
+        "476,9",
+        "503,5",
+        "267,8",
+        "349,1",
+        "19,4–23,1",
+        "+379,4М",
+        "303,5",
+        "325,4",
+        "19,4 мес",
+        "23,1 мес",
+        "23,0 мес",
+        "366,94",
+        "338,44",
+        "560,13",
+        "513,93",
+        "628,63",
+        "590,59",
+        "181,2%",
+        "104,0%",
+        "104,9%",
+        "0,41 мс",
+        "8,49 мс",
+        "125 PYTEST",
+        "125 автотестов",
+        "125 автоматизированных",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
         re.compile(r"(?<!\d)1853(?!\d)"),
+        re.compile(r"(?<!\d)125(?!\d)"),
     )
     return banned_substrings, banned_regexes
+
+
+def _fmt_band_int_ru(band: dict[str, Any], key: str = "npv_3y_mln") -> str:
+    base_v = int(round(float(band["base"][key])))
+    pess_v = int(round(float(band["pessimistic"][key])))
+    opt_v = int(round(float(band["optimistic"][key])))
+    return f"{base_v} [{pess_v}; {opt_v}]"
 
 
 def _presentation_required_metrics_tokens() -> list[str]:
     m = _load_metrics()
     cjm = m["cjm_benchmark"]
+    ho = m["holdout_benchmark"]
+    ho_v2 = ho["models"]["cri_v2_frozen"]
+    ho_lr = ho["models"]["tfidf_logreg"]
     gp = m["guardrails_privacy_benchmark"]
     cv = m["edge_cv_benchmark"]
     fin = m["finance"]
+    rep = fin["drivers"]["reputation_anderson"]
+    lab = fin["drivers"]["labor_and_turnover"]
+    gpu = fin["gpu_tokenomics"]
     s1 = fin["scenarios"]["s1"]
     s2 = fin["scenarios"]["s2"]
     s3 = fin["scenarios"]["s3"]
@@ -979,29 +1036,45 @@ def _presentation_required_metrics_tokens() -> list[str]:
         f"{_fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}%",
         f"{_fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%",
         f"{cjm['emergency_caught_v2']}/{cjm['emergency_count']}",
+        _fmt_ru(cjm["latency_ms"]["p50"], 2),
         _fmt_ru(cjm["latency_ms"]["p95"], 2),
+        str(ho["dataset_size"]),
+        ho["frozen_tag"],
+        f"{_fmt_ru(ho_v2['zone_accuracy_pct'], 1)}%",
+        f"{_fmt_ru(ho_lr['zone_accuracy_pct'], 1)}%",
+        f"{ho_v2['vip_false_escalations']}/{ho_v2['vip_neutral_total']}",
         f"{gp['passed_cases']}/{gp['total_cases']}",
         f"{int(cv['max_frame_lifetime_threshold_ms'])}",
         _fmt_ru(cv["max_frame_lifetime_ms"], 2),
         _fmt_ru(hvac["eligible_rooms"], 0),
         _fmt_ru(hvac["co2_total_tons"], 0),
+        _fmt_ru(hvac["net_savings_mln"], 1),
+        _fmt_ru(hvac["payback_years"], 1),
+        _fmt_ru(rep["delta_gri_pp"], 2),
+        _fmt_ru(lab["fte_saved"], 1),
+        "269",
+        _fmt_ru(gpu["total_api_calls_per_month"] / 1e6, 2),
+        _fmt_ru(gpu["cloud_annual_mln"], 2),
         _fmt_ru(s1["capex_mln"], 2),
         _fmt_ru(s1["opex_mln"], 2),
         _fmt_ru(s1["net_cf_runrate_mln"], 2),
         _fmt_ru(s1["payback_calendar_months"], 1),
         _fmt_ru(s1["npv_3y_mln"], 1),
+        _fmt_band_int_ru(s1["assumption_band"]),
         _fmt_ru(s1["irr_annual_pct"], 1),
         _fmt_ru(s2["capex_mln"], 2),
         _fmt_ru(s2["opex_mln"], 2),
         _fmt_ru(s2["net_cf_runrate_mln"], 2),
         _fmt_ru(s2["payback_calendar_months"], 1),
         _fmt_ru(s2["npv_3y_mln"], 1),
+        _fmt_band_int_ru(s2["assumption_band"]),
         _fmt_ru(s2["irr_annual_pct"], 1),
         _fmt_ru(s3["capex_mln"], 2),
         _fmt_ru(s3["opex_mln"], 2),
         _fmt_ru(s3["net_cf_runrate_mln"], 2),
         _fmt_ru(s3["payback_calendar_months"], 1),
         _fmt_ru(s3["npv_3y_mln"], 1),
+        _fmt_band_int_ru(s3["assumption_band"]),
         _fmt_ru(s3["irr_annual_pct"], 1),
         _fmt_ru(s3["partner_ecosystem_gmv_mln"], 1),
     ]
@@ -1058,12 +1131,24 @@ def test_pptx_structure_media_fonts_formula_and_metrics() -> None:
     assert "источник" in slide10_cf or "152-фз" in slide10_cf, (
         "На Слайде 10 .pptx должен присутствовать блок апробации и источников"
     )
+    for required_s10 in (
+        "133",
+        "cri-v2-frozen",
+        "0001202511300001",
+        "0001202508010002",
+        "cosmosgroup.ru",
+        "15.04.2026",
+        "30%",
+    ):
+        assert required_s10 in slide10_txt, f"На Слайде 10 .pptx отсутствует обязательный реквизит: {required_s10!r}"
 
-    # 4. Слайд 5: формула CRI(t) v2 с нижними индексами baseline="-25000"
+    # 4. Слайд 5: формула CRI(t) v2 с нижними индексами baseline="-25000", GFS, MDP, hold-out
     slide5_root = slides[4][1]
     slide5_txt = _slide_text(slide5_root)
     assert "CRI" in slide5_txt and "0,40" in slide5_txt and "0,25" in slide5_txt and "0,20" in slide5_txt and "0,15" in slide5_txt
     assert "повт" in slide5_txt and "ABSA" in slide5_txt and "SLA" in slide5_txt
+    for required_s5 in ("GFS", "0,50", "MDP", "hold-out", "cri-v2-frozen", "Н/Д", "1,62 × 10⁻⁶"):
+        assert required_s5 in slide5_txt, f"На Слайде 5 .pptx отсутствует элемент: {required_s5!r}"
     sub_runs: list[str] = []
     for r in slide5_root.findall(f".//{{{A_NS}}}r"):
         rpr = r.find(f"{{{A_NS}}}rPr")
@@ -1075,7 +1160,24 @@ def test_pptx_structure_media_fonts_formula_and_metrics() -> None:
             f"На Слайде 5 .pptx отсутствует нижний индекс baseline='-25000' для {expected_sub!r}; найдено {sub_runs}"
         )
 
-    # 5. Все ключевые цифры из metrics_summary.json и отсутствие запрещенных токенов
+    # 5. Слайды 6, 7, 8, 9: специализированные проверки синхронизации
+    slide6_txt = _slide_text(slides[5][1])
+    for req6 in ("Qwen 2.5", "Apache 2.0", "GigaChat-20B-A3B", "MIT", "3,5 репл", "2,18", "CPU"):
+        assert req6 in slide6_txt, f"На Слайде 6 .pptx отсутствует элемент: {req6!r}"
+
+    slide7_txt = _slide_text(slides[6][1])
+    for req7 in ("спроектирован так, чтобы не обрабатывать биометрические", "1912", "140"):
+        assert req7 in slide7_txt, f"На Слайде 7 .pptx отсутствует элемент: {req7!r}"
+
+    slide8_txt = _slide_text(slides[7][1])
+    for req8 in ("66,6 FTE", "269", "0,74", "15%", "24,18", "4,32", "4,5 года", "29,5"):
+        assert req8 in slide8_txt, f"На Слайде 8 .pptx отсутствует элемент: {req8!r}"
+
+    slide9_txt = _slide_text(slides[8][1])
+    assert "LightGCN" not in slide9_txt
+    assert "SCM" in slide9_txt and "пилот" in slide9_txt.casefold()
+
+    # 6. Все ключевые цифры из metrics_summary.json и отсутствие запрещенных токенов
     full_pptx_text = " ".join(_slide_text(root) for _, root in slides)
     for tok in _presentation_required_metrics_tokens():
         assert tok in full_pptx_text, f"В .pptx отсутствует ключевая метрика из metrics_summary.json: {tok!r}"
@@ -1117,16 +1219,34 @@ def test_html_presentation_structure_figures_cri_and_metrics() -> None:
     ):
         assert required in html, f"В presentation.html отсутствует обязательный реквизит: {required!r}"
 
-    # 4. Корректная формула CRI v2 с N<sub>повт</sub> без N_rep
+    # 4. Корректная формула CRI v2 с N<sub>повт</sub> без N_rep + GFS + MDP + hold-out + источники
     assert "N<sub>повт</sub>" in html, "В presentation.html должна использоваться запись N<sub>повт</sub>"
     assert "N_rep" not in html, "В presentation.html не должно быть N_rep"
 
-    # 5. Заключение и выводы присутствуют
+    # 5. Заключение, выводы, источники и ключевые уточнения ревью
     html_cf = html.casefold()
     assert "заключен" in html_cf and "вывод" in html_cf and "источник" in html_cf
 
-    # 6. Очищаем HTML-теги для проверки текстовых цифр и запрещенных токенов
     plain_html = _norm_ws(re.sub(r"<[^>]+>", " ", html))
+    for req_review in (
+        "GFS",
+        "MDP",
+        "cri-v2-frozen",
+        "Н/Д",
+        "1,62 × 10⁻⁶",
+        "Qwen 2.5",
+        "Apache 2.0",
+        "GigaChat-20B-A3B",
+        "MIT",
+        "спроектирован так, чтобы не обрабатывать биометрические",
+        "0001202511300001",
+        "0001202508010002",
+        "cosmosgroup.ru",
+        "15.04.2026",
+        "133",
+    ):
+        assert req_review in plain_html, f"В presentation.html отсутствует обязательный элемент: {req_review!r}"
+
     for tok in _presentation_required_metrics_tokens():
         assert tok in plain_html, f"В presentation.html отсутствует ключевая метрика из metrics_summary.json: {tok!r}"
 
@@ -1199,6 +1319,8 @@ def test_readme_and_svg_assets_valid_and_sync_with_metrics() -> None:
     readme_path = ROOT_DIR / "README.md"
     assert readme_path.is_file(), "Отсутствует README.md"
     readme = readme_path.read_text(encoding="utf-8")
+    hero_svg = (ROOT_DIR / "assets/readme/hero.svg").read_text(encoding="utf-8")
+    pipe_svg = (ROOT_DIR / "assets/readme/pipeline.svg").read_text(encoding="utf-8")
 
     for svg_rel in ("assets/readme/hero.svg", "assets/readme/pipeline.svg"):
         assert svg_rel in readme, f"README.md не ссылается на {svg_rel}"
@@ -1218,29 +1340,48 @@ def test_readme_and_svg_assets_valid_and_sync_with_metrics() -> None:
 
     m = _load_metrics()
     cjm = m["cjm_benchmark"]
+    ho = m["holdout_benchmark"]
+    ho_v2 = ho["models"]["cri_v2_frozen"]
+    ho_lr = ho["models"]["tfidf_logreg"]
     gp = m["guardrails_privacy_benchmark"]
-    s1 = m["finance"]["scenarios"]["s1"]
-    s2 = m["finance"]["scenarios"]["s2"]
-    s3 = m["finance"]["scenarios"]["s3"]
+    cv = m["edge_cv_benchmark"]
+    fin = m["finance"]
+    hvac = fin["hvac_model"]
+    lab = fin["drivers"]["labor_and_turnover"]
+    s1 = fin["scenarios"]["s1"]
+    s2 = fin["scenarios"]["s2"]
+    s3 = fin["scenarios"]["s3"]
+    combined_assets = f"{readme}\n{hero_svg}\n{pipe_svg}"
     for tok in (
         f"{_fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%",
         f"{cjm['emergency_caught_v2']}/{cjm['emergency_count']}",
+        _fmt_ru(cjm["latency_ms"]["p50"], 2),
+        _fmt_ru(cjm["latency_ms"]["p95"], 2),
+        ho["frozen_tag"],
+        f"{_fmt_ru(ho_v2['zone_accuracy_pct'], 1)}%",
+        f"{_fmt_ru(ho_lr['zone_accuracy_pct'], 1)}%",
         f"{gp['passed_cases']}/{gp['total_cases']}",
+        _fmt_ru(cv["max_frame_lifetime_ms"], 2),
+        _fmt_ru(lab["fte_saved"], 1),
+        _fmt_ru(hvac["payback_years"], 1),
         _fmt_ru(s1["capex_mln"], 2),
         _fmt_ru(s2["capex_mln"], 2),
         _fmt_ru(s3["capex_mln"], 2),
-        _fmt_ru(s1["npv_3y_mln"], 1),
-        _fmt_ru(s3["npv_3y_mln"], 1),
+        _fmt_band_int_ru(s1["assumption_band"]),
+        _fmt_band_int_ru(s2["assumption_band"]),
+        _fmt_band_int_ru(s3["assumption_band"]),
+        "спроектирован так, чтобы не обрабатывать биометрические",
         "Read-before-Retry (PI)",
-        "125 PYTEST",
+        "133 PYTEST",
     ):
-        assert tok in readme or tok in (ROOT_DIR / "assets/readme/hero.svg").read_text(encoding="utf-8") or tok in (ROOT_DIR / "assets/readme/pipeline.svg").read_text(encoding="utf-8"), (
-            f"Отсутствует актуальный токен {tok!r} в README/SVG"
-        )
+        assert tok in combined_assets, f"Отсутствует актуальный токен {tok!r} в README/SVG"
 
-    banned_substrings, _ = _presentation_banned_tokens()
-    for banned in banned_substrings:
-        assert banned not in readme, f"В README.md обнаружен запрещенный устаревший токен: {banned!r}"
+    banned_substrings, banned_regexes = _presentation_banned_tokens()
+    for asset_name, asset_txt in (("README.md", readme), ("hero.svg", hero_svg), ("pipeline.svg", pipe_svg)):
+        for banned in banned_substrings:
+            assert banned not in asset_txt, f"В {asset_name} обнаружен запрещенный устаревший токен: {banned!r}"
+        for pattern in banned_regexes:
+            assert pattern.search(asset_txt) is None, f"В {asset_name} обнаружен запрещенный номер: {pattern.pattern}"
 
 
 def test_github_links_present_in_all_deliverables() -> None:
@@ -1302,20 +1443,26 @@ def test_corrected_research_legal_fias_and_mdp_compliance() -> None:
     for name, content in (("PPTX", pptx_text), ("HTML", html_text)):
         assert "143 н." in content, f"В {name} отсутствует исправленный номерной фонд Изумрудный Лес 143 н."
         assert "FIAS PI" in content, f"В {name} отсутствует корректный код FIAS PI"
-        assert "125" in content, f"В {name} отсутствует актуальное число автотестов (125)"
+        assert "133" in content, f"В {name} отсутствует актуальное число автотестов (133)"
+        assert "cri-v2-frozen" in content, f"В {name} отсутствует тег заморозки cri-v2-frozen"
         assert "резерв" in content.casefold(), f"В {name} 5-сек. видеосверка должна быть указана как резервная процедура СПиР"
 
     m = _load_metrics()
     cv_max_ru = _fmt_ru(m["edge_cv_benchmark"]["max_frame_lifetime_ms"], 2)
-    s1_npv_ru = _fmt_ru(m["finance"]["scenarios"]["s1"]["npv_3y_mln"], 1)
-    s3_npv_ru = _fmt_ru(m["finance"]["scenarios"]["s3"]["npv_3y_mln"], 1)
-    assert s3_npv_ru in hero_svg
-    assert "125 PYTEST" in hero_svg
+    cjm_p50_ru = _fmt_ru(m["cjm_benchmark"]["latency_ms"]["p50"], 2)
+    cjm_p95_ru = _fmt_ru(m["cjm_benchmark"]["latency_ms"]["p95"], 2)
+    s1_int = str(int(round(float(m["finance"]["scenarios"]["s1"]["npv_3y_mln"]))))
+    s3_int = str(int(round(float(m["finance"]["scenarios"]["s3"]["npv_3y_mln"]))))
+    assert s1_int in hero_svg and s3_int in hero_svg
+    assert "133 PYTEST" in hero_svg
     assert cv_max_ru in pipe_svg
-    assert s1_npv_ru in pipe_svg and s3_npv_ru in pipe_svg
+    assert cjm_p50_ru in pipe_svg and cjm_p95_ru in pipe_svg
+    assert s1_int in pipe_svg and s3_int in pipe_svg
     assert "Outbox &amp; FIAS PI" in pipe_svg
     assert "FIAS PI" in readme_text
-    assert "125" in readme_text
+    assert "133" in readme_text
+    assert "cri-v2-frozen" in readme_text
+
 
 
 

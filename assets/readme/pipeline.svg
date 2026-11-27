@@ -2,7 +2,7 @@
      width="1200" height="310" viewBox="0 0 1200 310"
      role="img" aria-labelledby="pipe-title pipe-desc">
   <title id="pipe-title">Четырехконтурная архитектура Cosmos Hospitality Hub MVP</title>
-  <desc id="pipe-desc">Четыре последовательных контура обработки обращения гостя: шлюз обезличивания 152-ФЗ, движок CRI v2 с Guardrails, Transactional Outbox для 1С и Opera FIAS, а также небиометрический Edge CV в RAM и финансовая модель USALI 12th.</desc>
+  <desc id="pipe-desc">Четыре последовательных контура обработки обращения гостя: шлюз обезличивания 152-ФЗ и РКН № 140, движок CRI v2 (CPU правила p50=0,27 мс, hold-out 75) с Guardrails и Qwen 2.5 / GigaChat, Transactional Outbox для 1С и Opera FIAS PI, а также Edge CV (max 4,46 мс) без обработки биометрии по 572-ФЗ и модель USALI 12th.</desc>
 
   <!-- Matching Swiss Editorial ivory paper -->
   <rect width="1200" height="310" rx="6" fill="#FBF9F5"/>
@@ -28,7 +28,7 @@
     <text x="36" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">Маскировка 8/8 ПДн</text>
     <text x="36" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">Handoff ГК «МЕДСИ»</text>
     <text x="36" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">Сброс RoomSessionFlush</text>
-    <text x="36" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#6E675F">152-ФЗ · 323-ФЗ · РКН</text>
+    <text x="36" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="700" fill="#6E675F">152/323-ФЗ · РКН № 140</text>
   </g>
 
   <!-- Stage 02 (Highlighted focal stage) -->
@@ -36,10 +36,10 @@
     <circle cx="346" cy="104" r="18" fill="#C2411C"/>
     <text x="346" y="110" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" fill="#FBF9F5">02</text>
     <text x="328" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="22" font-weight="800" fill="#C2411C">CRI v2 &amp; Guardrails</text>
-    <text x="328" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">Зоны: 52% → 100% (100 д.)</text>
-    <text x="328" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">Стоп-листы и аллергены</text>
-    <text x="328" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">0/12 VIP · 14/14 Guardrails</text>
-    <text x="328" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#C2411C">p95 ядра 0,41 мс</text>
+    <text x="328" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">Dev 100/100 · HO-75 0/10 VIP</text>
+    <text x="328" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">Qwen 2.5 / GigaChat + FSM</text>
+    <text x="328" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">14/14 Guardrails · GFS 0,5/0,5</text>
+    <text x="328" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="700" fill="#C2411C">CPU p50 0,27 / p95 0,37 мс</text>
   </g>
 
   <!-- Stage 03 -->
@@ -50,7 +50,7 @@
     <text x="628" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">1С OData v3 (HTTP 202)</text>
     <text x="628" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">Read-before-Retry (PI)</text>
     <text x="628" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">Барьер выезда 409 → 200</text>
-    <text x="628" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#6E675F">0 дублей списаний</text>
+    <text x="628" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="700" fill="#6E675F">0 дублей · ПП № 1912</text>
   </g>
 
   <!-- Stage 04 -->
@@ -58,9 +58,9 @@
     <circle cx="946" cy="104" r="18" fill="#FBF9F5" stroke="#181715" stroke-width="1.8"/>
     <text x="946" y="110" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700" fill="#181715">04</text>
     <text x="928" y="156" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="22" font-weight="800" fill="#181715">Edge CV &amp; USALI</text>
-    <text x="928" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">0 Б на диск (max 8,49 мс)</text>
-    <text x="928" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">HVAC: −2 656 т CO₂/год</text>
-    <text x="928" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">ЦОД 12× NVIDIA L40S</text>
-    <text x="928" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#6E675F">NPV 303,5–379,4М ₽</text>
+    <text x="928" y="192" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">0 Б на диск (max 4,46 мс)</text>
+    <text x="928" y="218" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">HVAC: ~4,5 г. · −2 656 т CO₂</text>
+    <text x="928" y="244" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#3F3B36">ЦОД 12× L40S · 66,6 FTE</text>
+    <text x="928" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="700" fill="#6E675F">NPV 146 / 57 / 111М ₽</text>
   </g>
 </svg>

@@ -27,6 +27,39 @@ def fmt_ru(value: float, decimals: int = 1) -> str:
     return f"{value:,.{decimals}f}".replace(",", " ").replace(".", ",")
 
 
+def fmt_band_int_ru(band: dict[str, Any], key: str = "npv_3y_mln") -> str:
+    """Форматирует базовое значение и интервал [Песс.; Опт.] в целых млн ₽."""
+    base_v = int(round(float(band["base"][key])))
+    pess_v = int(round(float(band["pessimistic"][key])))
+    opt_v = int(round(float(band["optimistic"][key])))
+    return f"{base_v} [{pess_v}; {opt_v}]"
+
+
+def fmt_payback_band_ru(band: dict[str, Any]) -> str:
+    """Форматирует интервал календарной окупаемости [Песс.; Опт.] в мес."""
+    def _p(val: Any) -> str:
+        return ">36" if val is None else fmt_ru(float(val), 1)
+    return f"[{_p(band['pessimistic']['payback_calendar_months'])}; {_p(band['optimistic']['payback_calendar_months'])}]"
+
+
+def fmt_irr_band_ru(band: dict[str, Any]) -> str:
+    """Форматирует интервал IRR [Песс.; Опт.] в целых процентах."""
+    pess_v = int(round(float(band["pessimistic"]["irr_annual_pct"])))
+    opt_v = int(round(float(band["optimistic"]["irr_annual_pct"])))
+    return f"[{pess_v}; {opt_v}]"
+
+
+def format_sci_ru(val: float) -> str:
+    """Форматирует малое p-value как a,bb × 10⁻ᵏ с русскими разделителями."""
+    if val <= 0.0 or val >= 1e-3:
+        return fmt_ru(val, 2)
+    exp_str = f"{val:.2e}"
+    mant, exp_part = exp_str.split("e")
+    exp_int = int(exp_part)
+    sup_map = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+    return f"{mant.replace('.', ',')} × 10{str(exp_int).translate(sup_map)}"
+
+
 def load_metrics() -> dict[str, Any]:
     """Загружает единый источник верифицированных метрик проекта."""
     return json.loads(METRICS_PATH.read_text(encoding="utf-8"))
@@ -35,6 +68,12 @@ def load_metrics() -> dict[str, Any]:
 def build_html(m: dict[str, Any]) -> str:
     """Формирует полную 10-слайдовую HTML-презентацию из metrics_summary.json."""
     cjm = m["cjm_benchmark"]
+    ho = m["holdout_benchmark"]
+    ho_v1 = ho["models"]["cri_v1"]
+    ho_kw = ho["models"]["keyword_sentiment"]
+    ho_v2 = ho["models"]["cri_v2_frozen"]
+    ho_lr = ho["models"]["tfidf_logreg"]
+    mc_lr = ho["comparisons"]["mcnemar_vs_tfidf_logreg"]
     gp = m["guardrails_privacy_benchmark"]
     cv = m["edge_cv_benchmark"]
     hub = m["pms_hub_benchmark"]
@@ -44,6 +83,7 @@ def build_html(m: dict[str, Any]) -> str:
     fin = m["finance"]
     base = fin["cosmos_2025"]
     params = fin["parameters"]
+    rep = fin["drivers"]["reputation_anderson"]
     labor = fin["drivers"]["labor_and_turnover"]
     gpu = fin["gpu_tokenomics"]
     hvac = fin["hvac_model"]
@@ -493,7 +533,7 @@ def build_html(m: dict[str, Any]) -> str:
         <div>
           <div class="eyebrow">План защиты • Регламент: 10 минут (2 + 3 + 3 + 2)</div>
           <h2 class="display-title">План доклада и <span class="serif-accent">постановка задачи.</span></h2>
-          <p class="slide-desc">Сквозная связка: Проблема HoReCa → CJM &amp; CRI v2 → Суверенный стек &amp; ПП № 1912 → Экономика USALI 12th &amp; Выводы.</p>
+          <p class="slide-desc">Сквозная связка: Проблема HoReCa → CJM, CRI v2 &amp; Hold-out → Суверенный стек &amp; ПП № 1912 → Экономика USALI 12th &amp; Выводы.</p>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 11px; margin: 10px 0;">
@@ -512,8 +552,8 @@ def build_html(m: dict[str, Any]) -> str:
             <div style="display: flex; align-items: center; gap: 18px;">
               <span style="font-size: 24px; font-weight: 800; color: var(--flame);">02</span>
               <div>
-                <div class="card-title-sm">Психология CJM, формула CRI v2 и MVP-стенд</div>
-                <div class="card-text-sm">Защита от «Double Deviation» (de Matos, Choi et al.), формула CRI(t) v2, абляция на 100 диалогах и прототип FastAPI + Transactional Outbox + Guardrails.</div>
+                <div class="card-title-sm">Психология CJM, формула CRI v2, GFS и MVP-стенд</div>
+                <div class="card-text-sm">Рамка MDP, формулы CRI(t) v2 и GFS (0,50/0,50), функц. тест ({cjm['dataset_size']} д.) + слепой hold-out (N = {ho['dataset_size']}) и прототип FastAPI + Transactional Outbox + Guardrails.</div>
               </div>
             </div>
             <span style="font-size: 13px; font-weight: 800; color: var(--flame); background: var(--card-subtle); padding: 8px 14px; border-radius: 4px;">3 МИН</span>
@@ -524,7 +564,7 @@ def build_html(m: dict[str, Any]) -> str:
               <span style="font-size: 24px; font-weight: 800; color: var(--flame);">03</span>
               <div>
                 <div class="card-title-sm">Суверенный стек, 12× L40S и Zero-Biometric CV</div>
-                <div class="card-text-sm">4-слойная архитектура (Kafka, Qdrant, 1С OData v3 / Opera FIAS / iiko), контур очередей в RAM /dev/shm (TTL &lt; 66 мс, 0 байт на диске) и комплаенс ПП РФ № 1912.</div>
+                <div class="card-text-sm">4-слойная архитектура (Kafka, Qdrant, 1С OData v3 / Opera FIAS / iiko, Qwen 2.5 / GigaChat), Edge CV в RAM /dev/shm (TTL &lt; 66 мс, 0 Б на диске) и ПП РФ № 1912.</div>
               </div>
             </div>
             <span style="font-size: 13px; font-weight: 800; color: var(--flame); background: var(--card-subtle); padding: 8px 14px; border-radius: 4px;">3 МИН</span>
@@ -535,7 +575,7 @@ def build_html(m: dict[str, Any]) -> str:
               <span style="font-size: 24px; font-weight: 800; color: var(--flame);">04</span>
               <div>
                 <div class="card-title-sm">Эконометрика USALI 12th, Roadmap и выводы</div>
-                <div class="card-text-sm">Модель Андерсона + Smart HVAC (−2 656 т CO₂/год), 3 сценария (Сц. 1–3), дорожная карта на {hotels} отеля ({rooms} н.) и итоговые выводы.</div>
+                <div class="card-text-sm">Модель Андерсона + Smart HVAC как расширение ядра (~{fmt_ru(hvac['payback_years'], 1)} года, −{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂/год), сценарии С1–С3, дорожная карта на {hotels} отеля ({rooms} н.) и выводы.</div>
               </div>
             </div>
             <span style="font-size: 13px; font-weight: 800; color: var(--flame); background: var(--card-subtle); padding: 8px 14px; border-radius: 4px;">2 МИН</span>
@@ -633,7 +673,7 @@ def build_html(m: dict[str, Any]) -> str:
             <div class="card-light card-accent-left-green" style="padding: 11px 14px;">
               <div class="badge-step" style="color: var(--color-green);">03 / ИИ-ядро (ЦОД MWS)</div>
               <div class="card-title-sm" style="font-size: 12.5px;">{gpu['gpu_count']}× L40S N+1 + RAG Qdrant</div>
-              <div class="card-text-sm">{gpu['servers_count']} сервера ({gpu['active_gpus']} Active + {gpu['standby_gpus']} Standby), Outlines FSM, изоляция по hotel_id.</div>
+              <div class="card-text-sm">{gpu['servers_count']} сервера ({gpu['active_gpus']} Active + {gpu['standby_gpus']} Standby), Qwen 2.5 (Apache 2.0) / GigaChat, Outlines FSM, изоляция по hotel_id.</div>
             </div>
             <div class="card-light" style="border-left: 4px solid var(--color-gold); padding: 11px 14px;">
               <div class="badge-step" style="color: var(--color-gold);">04 / Hospitality Hub</div>
@@ -649,58 +689,64 @@ def build_html(m: dict[str, Any]) -> str:
         </div>
       </section>
 
-      <!-- СЛАЙД 5: ПСИХОЛОГИЯ СЕРВИСА, CRI(t) v2 И АБЛЯЦИЯ -->
+      <!-- СЛАЙД 5: ПСИХОЛОГИЯ СЕРВИСА, MDP, GFS, CRI(t) v2 И HOLD-OUT -->
       <section class="slide" data-slide="5">
         <div>
-          <div class="eyebrow">Психология сервиса и маршрутизация Human-in-the-Loop</div>
-          <h2 class="display-title">CRI(t) v2 и абляция на <span class="serif-accent">{cjm['dataset_size']} диалогах.</span></h2>
-          <p class="slide-desc">Отказ от псевдоантропоморфизма (Mori, Gray &amp; Wegner) и учет de Matos (2007) + Choi, Mattila &amp; Bolton (2021, JSR).</p>
+          <div class="eyebrow">Психология сервиса, MDP и маршрутизация Human-in-the-Loop</div>
+          <h2 class="display-title">CRI(t) v2, GFS и <span class="serif-accent">hold-out (N = {ho['dataset_size']}).</span></h2>
+          <p class="slide-desc">Отказ от псевдоантропоморфизма (Mori; Gray &amp; Wegner), de Matos (2007), Choi et al. (2021, JSR) и рамка MDP M = ⟨S, A, P, R, γ⟩.</p>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1.55fr; gap: 16px; flex: 1; min-height: 0; margin: 10px 0;">
-          <div class="card-light card-accent-left" style="padding: 14px 16px;">
+          <div class="card-light card-accent-left" style="padding: 12px 15px; justify-content: space-between;">
             <div>
-              <div class="badge-step">Психология и 3 зоны маршрутизации</div>
-              <p class="card-text-sm" style="margin-bottom: 8px;">
-                Вмешательство человека сглаживает сбои автономного сервиса и устраняет «Double Deviation».
+              <div class="badge-step">Рамка MDP и индекс GFS (0,50 / 0,50)</div>
+              <p class="card-text-sm" style="font-size: 11.2px; margin-bottom: 6px;">
+                MDP <b>M = ⟨S, A, P, R, γ⟩</b>: до накопления логов пилота действует эвристическая политика <b>π<sub>CRI</sub>(s<sub>t</sub>)</b>.
+                Интегральный индекс <b>GFS = 0,50·max + 0,50·mean</b> (экспертные веса, мгновенный оверрайд Зоны 3 по CRI(t)).
               </p>
-              <div style="font-size: 12px; font-weight: 700; line-height: 1.45;">
-                • Зона 1 (CRI &lt; 0,40): Автономный ИИ (45/100)<br>
-                • Зона 2 (0,40 ≤ CRI &lt; 0,70): Ко-пилот (30/100)<br>
-                • Зона 3 (CRI ≥ 0,70): Duty Manager (25/100)
+              <div class="badge-step" style="color: var(--color-green); margin-top: 6px;">Функц. тест правил (N = {cjm['dataset_size']}, не обобщение)</div>
+              <div style="font-size: 11.4px; font-weight: 800; color: var(--color-green); line-height: 1.38;">
+                • Зоны: {fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}% → {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}% • Аварии: {cjm['emergency_caught_v2']}/{cjm['emergency_count']} (было {cjm['emergency_caught_v1']}/{cjm['emergency_count']})<br>
+                • VIP-шум: {cjm['vip_false_escalations_v1']}/{cjm['vip_neutral_total']} → {cjm['vip_false_escalations_v2']}/{cjm['vip_neutral_total']} • ABSA: {fmt_ru(cjm['aspect_accuracy_pct'], 0)}%
               </div>
             </div>
-            <div style="border-top: 1px solid var(--border-light); padding-top: 10px;">
-              <div class="badge-step" style="color: var(--color-green);">Абляция v1 → v2 (N = {cjm['dataset_size']})</div>
-              <div style="font-size: 12.5px; font-weight: 800; color: var(--color-green); line-height: 1.5;">
-                • Точность зонирования: {fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}% → {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%<br>
-                • Перехват аварий: {cjm['emergency_caught_v2']}/{cjm['emergency_count']} (против {cjm['emergency_caught_v1']}/{cjm['emergency_count']})<br>
-                • Ложные VIP-эскалации: {cjm['vip_false_escalations_v1']}/{cjm['vip_neutral_total']} (25%) → {cjm['vip_false_escalations_v2']}/{cjm['vip_neutral_total']} (0%)<br>
-                • Точность аспектов ABSA: {fmt_ru(cjm['aspect_accuracy_pct'], 0)}%
+            <div style="border-top: 1px solid var(--border-light); padding-top: 8px;">
+              <div class="badge-step" style="color: var(--color-blue);">Слепой hold-out (N = {ho['dataset_size']}, тег {ho['frozen_tag']}, κ = Н/Д)</div>
+              <div style="font-size: 11.2px; color: var(--text-main); line-height: 1.38;">
+                Синтетический слепой стресс-тест (1 разметчик, κ = Н/Д):<br>
+                • <b>CRI v2 (frozen): {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}%</b> ({ho_v2['vip_false_escalations']}/{ho_v2['vip_neutral_total']} VIP FP, {ho_v2['confusion_matrix'][0][2]}/24 Зона 1→3 FP)<br>
+                • CRI v1 {fmt_ru(ho_v1['zone_accuracy_pct'], 1)}% • Keyword+Sent. {fmt_ru(ho_kw['zone_accuracy_pct'], 1)}% • <b>TF-IDF+LR {fmt_ru(ho_lr['zone_accuracy_pct'], 1)}%</b><br>
+                • Макнемар vs LR: ({mc_lr['discordant_a_only']}, {mc_lr['discordant_b_only']}), <b>p = {format_sci_ru(float(mc_lr['p_value']))}</b> → RuBERT/LLM в Фазе 1.
               </div>
             </div>
           </div>
 
           <div class="figure-frame">
-            <img src="mvp/artifacts/figures/fig1_hitl_ablation.png" alt="Результаты абляции CRI v2 на 100 диалогах">
-            <div class="figure-caption">Рисунок 1 — Архитектура маршрутизации Human-in-the-Loop (CRI v2) и абляция на 100 диалогах</div>
+            <img src="mvp/artifacts/figures/fig1_hitl_ablation.png" alt="Архитектура маршрутизации Human-in-the-Loop CRI v2: функц. тест и hold-out">
+            <div class="figure-caption">Рисунок 1 — Архитектура Human-in-the-Loop (CRI v2): функц. тест (n={cjm['dataset_size']}) и слепой hold-out (n={ho['dataset_size']})</div>
           </div>
         </div>
 
-        <div class="formula-bar">
-          <span style="font-size: 11px; font-weight: 800; color: var(--flame); text-transform: uppercase;">CRI(t) v2:</span>
-          <span>
-            <b>CRI(t) = max(C<sub>sev</sub>(t),</b>
-            0,40·max(0, −S<sub>ABSA</sub>(t)) +
-            0,25·min(1; N<sub>повт</sub>(t)/3) +
-            0,20·min(1; T<sub>wait</sub>(t)/(2·T<sub>SLA</sub>)) +
-            0,15·E<sub>prior</sub><b>)</b>
-          </span>
+        <div class="formula-bar" style="flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 14px; font-size: 13px;">
+          <div>
+            <span style="font-size: 10.5px; font-weight: 800; color: var(--flame); text-transform: uppercase; margin-right: 6px;">CRI(t) v2:</span>
+            <span>
+              <b>CRI(t) = max(C<sub>sev</sub>(t),</b>
+              0,40·max(0, −S<sub>ABSA</sub>(t)) +
+              0,25·min(1; N<sub>повт</sub>(t)/3) +
+              0,20·min(1; T<sub>wait</sub>(t)/(2·T<sub>SLA</sub>)) +
+              0,15·E<sub>prior</sub><b>)</b>
+            </span>
+          </div>
+          <div style="font-size: 11.5px; font-weight: 700; color: var(--text-muted);">
+            GFS = 0,50·max m<sub>k</sub> + 0,50·mean m<sub>k</sub> • Зоны: &lt; 0,40 (ИИ) | [0,40; 0,70) (СПиР) | ≥ 0,70 (DM) • MDP: политика π<sub>CRI</sub>(s<sub>t</sub>)
+          </div>
         </div>
 
         <div class="slide-status-line">
-          <div><span class="slide-badge-num">05 / 10</span><span>Защита от Double Deviation: правило первых 15 минут</span></div>
-          <span>Верифицировано на 100 сценариях CJM</span>
+          <div><span class="slide-badge-num">05 / 10</span><span>Тег {ho['frozen_tag']} зафиксирован до разметки hold-out</span></div>
+          <span>Функц. тест 100/100 и слепой hold-out N = {ho['dataset_size']}</span>
         </div>
       </section>
 
@@ -708,36 +754,36 @@ def build_html(m: dict[str, Any]) -> str:
       <section class="slide" data-slide="6">
         <div>
           <div class="eyebrow">Открытый MVP-прототип • Cosmos Hospitality Hub</div>
-          <h2 class="display-title">Transactional Outbox, <span class="serif-accent">Guardrails и демо.</span></h2>
-          <p class="slide-desc">Воспроизводимый стек FastAPI + SQLite + Pydantic v2 подтверждает идемпотентность фолио и 100% защиту от аллергенов и стоп-листов.</p>
+          <h2 class="display-title">Transactional Outbox, <span class="serif-accent">Guardrails и выбор LLM.</span></h2>
+          <p class="slide-desc">FastAPI + SQLite + Pydantic v2, суверенный стек Qwen 2.5 / GigaChat и нагрузка {fmt_ru(gpu['total_api_calls_per_month'] / 1e6, 2)} млн вызов./мес.</p>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1.65fr 1fr; gap: 16px; flex: 1; min-height: 0; margin: 10px 0;">
+        <div style="display: grid; grid-template-columns: 1.60fr 1fr; gap: 16px; flex: 1; min-height: 0; margin: 10px 0;">
           <div class="figure-frame">
             <img src="mvp/artifacts/figures/fig5_mvp_dashboard.png" alt="Снимок верифицированного прогона MVP">
             <div class="figure-caption">Рисунок 5 — Снимок верифицированного прогона прототипа Cosmos Hospitality Hub MVP</div>
           </div>
 
-          <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-            <div class="card-light card-accent-left" style="padding: 13px 15px;">
+          <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
+            <div class="card-light card-accent-left" style="padding: 10px 14px;">
               <div class="badge-step">01 / Transactional Outbox</div>
-              <div class="card-title-sm" style="font-size: 13px;">1С OData v3 + Opera FIAS PI</div>
-              <p class="card-text-sm" style="margin-top: 4px;">
+              <div class="card-title-sm" style="font-size: 12.5px;">1С OData v3 + Opera FIAS PI</div>
+              <p class="card-text-sm" style="font-size: 11.4px; margin-top: 3px;">
                 Read-before-Retry дает {odata['duplicate_charges']} дублей за {odata['repeat_clicks']} повтора (FIAS ACK drop = {fias['duplicate_charges']}). Pre-Checkout Barrier: <b>{barrier['blocked_status_code']} → {barrier['final_status_code']}</b>.
               </p>
             </div>
-            <div class="card-light card-accent-left-green" style="padding: 13px 15px;">
-              <div class="badge-step" style="color: var(--color-green);">02 / Pydantic v2 + Inventory Check</div>
-              <div class="card-title-sm" style="font-size: 13px;">{gp['passed_cases']}/{gp['total_cases']} кейсов Guardrails (100%)</div>
-              <p class="card-text-sm" style="margin-top: 4px;">
-                Блокировка стоп-листов ({gp['stoplist_blocked']}), аллергенов ({gp['allergen_conflicts_blocked']}), подмены цен ({gp['price_overrides_blocked']}) и маскирование {gp['pii_entities_masked']}/{gp['pii_entities_total']} сущностей ПДн.
+            <div class="card-light card-accent-left-green" style="padding: 10px 14px;">
+              <div class="badge-step" style="color: var(--color-green);">02 / Guardrails &amp; Выбор LLM</div>
+              <div class="card-title-sm" style="font-size: 12.5px;">{gp['passed_cases']}/{gp['total_cases']} (100%) • Qwen 2.5 / GigaChat</div>
+              <p class="card-text-sm" style="font-size: 11.2px; margin-top: 3px;">
+                Блок стоп-листов ({gp['stoplist_blocked']}), аллергенов ({gp['allergen_conflicts_blocked']}), цен ({gp['price_overrides_blocked']}) и {gp['pii_entities_masked']}/{gp['pii_entities_total']} ПДн. Прод: <b>Qwen 2.5 14B/32B (Apache 2.0)</b> / <b>ai-sage/GigaChat-20B-A3B (MIT)</b> под vLLM+Outlines; смена весов требует ревалидации JSON/FSM.
               </p>
             </div>
-            <div class="card-light card-accent-left-blue" style="padding: 13px 15px;">
-              <div class="badge-step" style="color: var(--color-blue);">03 / Честный бюджет задержки</div>
-              <div class="card-title-sm" style="font-size: 13px;">CJM ядро в MVP: p95 = {fmt_ru(cjm['latency_ms']['p95'], 2)} мс</div>
-              <p class="card-text-sm" style="margin-top: 4px;">
-                Медиана ядра CRI v2: {fmt_ru(cjm['latency_ms']['p50'], 2)} мс (Guardrails p95 = {fmt_ru(gp['latency_ms']['p95'], 2)} мс). Прод-бюджет голоса с VAD endpointing и WAN RTT: ~650–850 мс.
+            <div class="card-light card-accent-left-blue" style="padding: 10px 14px;">
+              <div class="badge-step" style="color: var(--color-blue);">03 / CPU-скоринг правил vs LLM и нагрузка</div>
+              <div class="card-title-sm" style="font-size: 12.5px;">CPU правила: p50 = {fmt_ru(cjm['latency_ms']['p50'], 2)} мс, p95 = {fmt_ru(cjm['latency_ms']['p95'], 2)} мс</div>
+              <p class="card-text-sm" style="font-size: 11.2px; margin-top: 3px;">
+                Скоринг без LLM-инференса (Guardrails p95 = {fmt_ru(gp['latency_ms']['p95'], 2)} мс) отдельно от бюджета голоса (~650–850 мс). Нагрузка: {fmt_ru(gpu['occupied_rooms_daily'], 0)} × 6,0 × {fmt_ru(gpu['turns_per_contact'], 1)} репл. × 0,40 × 30,42 × 1,15 = <b>{fmt_ru(gpu['total_api_calls_per_month'] / 1e6, 2)} млн вызов./мес.</b> (запас на 100% номеров при выгодах для 35% adoption).
               </p>
             </div>
           </div>
@@ -752,9 +798,9 @@ def build_html(m: dict[str, Any]) -> str:
       <!-- СЛАЙД 7: ПРАВОВОЙ КОМПЛАЕНС 2026 И ZERO-BIOMETRIC EDGE CV -->
       <section class="slide" data-slide="7">
         <div>
-          <div class="eyebrow">Правовой комплаенс 2026 • 152-ФЗ, 572-ФЗ, ПП РФ № 1912</div>
+          <div class="eyebrow">Правовой комплаенс 2026 • 152-ФЗ, 572-ФЗ, ПП РФ № 1912, РКН № 140</div>
           <h2 class="display-title">Zero-Biometric Edge CV и <span class="serif-accent">разделение контуров.</span></h2>
-          <p class="slide-desc">Выведение аналитики очередей из-под 572-ФЗ и легальная верификация личности на киоске по ПП РФ № 1912.</p>
+          <p class="slide-desc">Контур спроектирован так, чтобы не обрабатывать биометрические ПДн в смысле 572-ФЗ; сверка личности на киоске разделена по ПП РФ № 1912.</p>
         </div>
 
         <div class="figure-frame" style="flex: 1.15; margin: 8px 0;">
@@ -764,19 +810,19 @@ def build_html(m: dict[str, Any]) -> str:
 
         <div class="grid-3col" style="flex: 0.72; margin-bottom: 6px;">
           <div class="card-light card-accent-top-green" style="padding: 12px 15px;">
-            <div class="badge-step" style="color: var(--color-green);">01 / Очереди в RAM /dev/shm (вне 572-ФЗ)</div>
-            <div class="card-title-sm" style="font-size: 12.5px;">TTL &lt; {int(cv['max_frame_lifetime_threshold_ms'])} мс • {cv['disk_bytes_written']} байт на диске</div>
-            <p class="card-text-sm">В MVP max = {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс (avg {fmt_ru(cv['avg_frame_lifetime_ms'], 2)} мс), {cv['biometric_vectors_stored']} биовекторов, закон Литтла W = L / λ ({cv['exact_matches_0_to_15']}/{cv['total_calibration_frames']} кадров).</p>
+            <div class="badge-step" style="color: var(--color-green);">01 / Edge CV в RAM /dev/shm (572-ФЗ)</div>
+            <div class="card-title-sm" style="font-size: 12.2px;">TTL &lt; {int(cv['max_frame_lifetime_threshold_ms'])} мс • {cv['disk_bytes_written']} байт на диске</div>
+            <p class="card-text-sm" style="font-size: 11.3px;">Спроектирован так, чтобы не обрабатывать биометрические ПДн в смысле 572-ФЗ: max = {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс (avg {fmt_ru(cv['avg_frame_lifetime_ms'], 2)} мс), {cv['biometric_vectors_stored']} биовекторов, закон Литтла ({cv['exact_matches_0_to_15']}/{cv['total_calibration_frames']}).</p>
           </div>
           <div class="card-light card-accent-top-flame" style="padding: 12px 15px;">
             <div class="badge-step">02 / Сверка личности (ПП РФ № 1912)</div>
-            <div class="card-title-sm" style="font-size: 12.5px;">ЕБС / Госуслуги (резерв: видеооператор)</div>
-            <p class="card-text-sm">Разделение контуров: идентификация при заселении идет по ПП РФ № 1912 (ЕБС / Госуслуги) или через резервную 5-сек. видеосвязь с СПиР.</p>
+            <div class="card-title-sm" style="font-size: 12.2px;">ЕБС / Госуслуги (резерв: видеооператор)</div>
+            <p class="card-text-sm" style="font-size: 11.3px;">ПП РФ от 27.11.2025 № 1912: идентификация при заселении через ЕБС / Госуслуги, при отсутствии — резервный 5-сек. видеозвонок оператору СПиР; учёт МВД (713 / 109-ФЗ).</p>
           </div>
           <div class="card-light card-accent-top-blue" style="padding: 12px 15px;">
             <div class="badge-step" style="color: var(--color-blue);">03 / RedactionGateway &amp; Flush</div>
-            <div class="card-title-sm" style="font-size: 12.5px;">РКН № 140 • 152-ФЗ • 323-ФЗ • 402-ФЗ</div>
-            <p class="card-text-sm">Редирект медконтекста в ГК «МЕДСИ» (ст. 10 152-ФЗ / 323-ФЗ) и RoomSessionFlush при выезде с сохранением первички 402-ФЗ.</p>
+            <div class="card-title-sm" style="font-size: 12.2px;">Приказ РКН № 140 • 152-ФЗ • 323-ФЗ • 402-ФЗ</div>
+            <p class="card-text-sm" style="font-size: 11.3px;">Обезличивание по Приказу РКН от 19.06.2025 № 140 (ГОСТ «Кузнечик»), редирект в ГК «МЕДСИ» (ст. 10 152-ФЗ / 323-ФЗ) и RoomSessionFlush при выезде (402-ФЗ).</p>
           </div>
         </div>
 
@@ -789,9 +835,9 @@ def build_html(m: dict[str, Any]) -> str:
       <!-- СЛАЙД 8: ЭКОНОМЕТРИКА, SMART HVAC И ФИНАНСЫ USALI 12TH -->
       <section class="slide" data-slide="8">
         <div>
-          <div class="eyebrow">Эконометрика (Anderson) • {html_lib.escape(fin['accounting_standard'])} • k_RU = {fmt_ru(params['k_ru'], 1)}, WACC = {int(params['discount_rate'] * 100)}%</div>
+          <div class="eyebrow">Эконометрика (Anderson) • {html_lib.escape(fin['accounting_standard'])} • adoption {int(params['guest_adoption_rate']*100)}%, k_RU = {fmt_ru(params['k_ru'], 1)}, WACC = {int(params['discount_rate'] * 100)}%</div>
           <h2 class="display-title">Финансовая модель и <span class="serif-accent">Smart HVAC.</span></h2>
-          <p class="slide-desc">Горизонт 36 мес., лаг стабилизации 2 мес. • Экологический эффект на {fmt_ru(hvac['eligible_rooms'], 0)} пригодных номерах: −{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂/год.</p>
+          <p class="slide-desc">ΔGRI +{fmt_ru(rep['delta_gri_pp'], 2)} п.п. (без review gating) • {fmt_ru(labor['fte_saved'], 1)} FTE (текучесть по оставшимся {int(round(labor['remaining_headcount']))} чел.) • −{int(round(params['overlap_haircut']*100))}% overlap_haircut • Smart HVAC ({fmt_ru(hvac['eligible_rooms'], 0)} н.): ~{fmt_ru(hvac['net_savings_mln'], 1)} млн/год, ~{fmt_ru(hvac['payback_years'], 1)} года.</p>
         </div>
 
         <div class="figure-frame" style="flex: 1.15; margin: 8px 0;">
@@ -800,25 +846,25 @@ def build_html(m: dict[str, Any]) -> str:
         </div>
 
         <div class="grid-3col" style="flex: 0.72; margin-bottom: 6px;">
-          <div class="card-light card-accent-top-blue" style="padding: 12px 15px;">
-            <div class="badge-step" style="color: var(--color-blue);">Сц. 1 • IT Core</div>
-            <div class="card-title-sm" style="font-size: 13.5px;">Net CF: +{fmt_ru(s1['net_cf_runrate_mln'], 2)} млн ₽/год</div>
-            <p class="card-text-sm">CAPEX: <b>{fmt_ru(s1['capex_mln'], 2)} млн ₽</b> • OPEX: <b>{fmt_ru(s1['opex_mln'], 2)} млн ₽/год</b><br>Окупаемость: <b>{fmt_ru(s1['payback_calendar_months'], 1)} мес.</b> • NPV: <b>{fmt_ru(s1['npv_3y_mln'], 1)} млн ₽</b> • IRR: <b>{fmt_ru(s1['irr_annual_pct'], 1)}%</b></p>
+          <div class="card-light card-accent-top-blue" style="padding: 11px 14px;">
+            <div class="badge-step" style="color: var(--color-blue);">Сц. 1 • IT Core ({fmt_ru(s1['capex_mln'], 2)} млн ₽)</div>
+            <div class="card-title-sm" style="font-size: 13px;">Net CF: +{fmt_ru(s1['net_cf_runrate_mln'], 2)} млн ₽/год</div>
+            <p class="card-text-sm" style="font-size: 11.2px;">CAPEX: <b>{fmt_ru(s1['capex_mln'], 2)} млн</b> • OPEX: <b>{fmt_ru(s1['opex_mln'], 2)} млн</b> ({fmt_ru(gpu['cloud_annual_mln'], 2)} + {fmt_ru(s1['opex_breakdown_mln']['platform_support_24_7'], 2)})<br>Окупаемость: <b>{fmt_ru(s1['payback_calendar_months'], 1)} {fmt_payback_band_ru(s1['assumption_band'])} мес.</b> • IRR: <b>{fmt_ru(s1['irr_annual_pct'], 1)}% {fmt_irr_band_ru(s1['assumption_band'])}</b><br>NPV: <b>{fmt_band_int_ru(s1['assumption_band'])} млн ₽</b> (база {fmt_ru(s1['npv_3y_mln'], 1)}) • NPV &gt; 0 при ΔGRI = 0</p>
           </div>
-          <div class="card-light card-accent-top-gold" style="padding: 12px 15px;">
-            <div class="badge-step" style="color: var(--color-gold);">Сц. 2 • Full + Киоски + HVAC</div>
-            <div class="card-title-sm" style="font-size: 13.5px;">Net CF: +{fmt_ru(s2['net_cf_runrate_mln'], 2)} млн ₽/год</div>
-            <p class="card-text-sm">CAPEX: <b>{fmt_ru(s2['capex_mln'], 2)} млн ₽</b> • OPEX: <b>{fmt_ru(s2['opex_mln'], 2)} млн ₽/год</b><br>Окупаемость: <b>{fmt_ru(s2['payback_calendar_months'], 1)} мес.</b> • NPV: <b>{fmt_ru(s2['npv_3y_mln'], 1)} млн ₽</b> • IRR: <b>{fmt_ru(s2['irr_annual_pct'], 1)}%</b> • −{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂/год</p>
+          <div class="card-light card-accent-top-gold" style="padding: 11px 14px;">
+            <div class="badge-step" style="color: var(--color-gold);">Сц. 2 • Ядро + Киоски + HVAC ({fmt_ru(hvac['eligible_rooms'], 0)} н.)</div>
+            <div class="card-title-sm" style="font-size: 13px;">Net CF: +{fmt_ru(s2['net_cf_runrate_mln'], 2)} млн ₽/год</div>
+            <p class="card-text-sm" style="font-size: 11.2px;">CAPEX: <b>{fmt_ru(s2['capex_mln'], 2)} млн</b> • OPEX: <b>{fmt_ru(s2['opex_mln'], 2)} млн ₽/год</b><br>Окупаемость: <b>{fmt_ru(s2['payback_calendar_months'], 1)} {fmt_payback_band_ru(s2['assumption_band'])} мес.</b> • IRR: <b>{fmt_ru(s2['irr_annual_pct'], 1)}% {fmt_irr_band_ru(s2['assumption_band'])}</b><br>NPV: <b>{fmt_band_int_ru(s2['assumption_band'])} млн ₽</b> (база {fmt_ru(s2['npv_3y_mln'], 1)}) • HVAC как расширение (−{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂)</p>
           </div>
-          <div class="card-light card-accent-top-flame" style="padding: 12px 15px;">
+          <div class="card-light card-accent-top-flame" style="padding: 11px 14px;">
             <div class="badge-step">Сц. 3 • Holding + 12× L40S + Партнеры</div>
-            <div class="card-title-sm" style="font-size: 13.5px;">Net CF: +{fmt_ru(s3['net_cf_runrate_mln'], 2)} млн ₽/год</div>
-            <p class="card-text-sm">CAPEX: <b>{fmt_ru(s3['capex_mln'], 2)} млн ₽</b> • OPEX: <b>{fmt_ru(s3['opex_mln'], 2)} млн ₽/год</b> (ниже Сц. 2!)<br>Окупаемость: <b>{fmt_ru(s3['payback_calendar_months'], 1)} мес.</b> • NPV: <b>{fmt_ru(s3['npv_3y_mln'], 1)} млн ₽</b> • IRR: <b>{fmt_ru(s3['irr_annual_pct'], 1)}%</b> • GMV {fmt_ru(s3['partner_ecosystem_gmv_mln'], 1)} млн ₽/год</p>
+            <div class="card-title-sm" style="font-size: 13px;">Net CF: +{fmt_ru(s3['net_cf_runrate_mln'], 2)} млн ₽/год</div>
+            <p class="card-text-sm" style="font-size: 11.2px;">CAPEX: <b>{fmt_ru(s3['capex_mln'], 2)} млн</b> • OPEX: <b>{fmt_ru(s3['opex_mln'], 2)} млн</b> (12× L40S −{fmt_ru(gpu['annual_opex_savings_mln'], 2)} млн)<br>Окупаемость: <b>{fmt_ru(s3['payback_calendar_months'], 1)} {fmt_payback_band_ru(s3['assumption_band'])} мес.</b> • IRR: <b>{fmt_ru(s3['irr_annual_pct'], 1)}% {fmt_irr_band_ru(s3['assumption_band'])}</b><br>NPV: <b>{fmt_band_int_ru(s3['assumption_band'])} млн ₽</b> (база {fmt_ru(s3['npv_3y_mln'], 1)}) • GMV {fmt_ru(s3['partner_ecosystem_gmv_mln'], 1)} млн/год</p>
           </div>
         </div>
 
         <div class="slide-status-line">
-          <div><span class="slide-badge-num">08 / 10</span><span>Модель в mvp/finance_model.py • Календарная окупаемость с учетом графика Stage-Gate</span></div>
+          <div><span class="slide-badge-num">08 / 10</span><span>Модель в mvp/finance_model.py • Интервалы [Песс.; Опт.] из единой цепочки допущений</span></div>
           <span>Партнерский GMV приведен справочно</span>
         </div>
       </section>
@@ -828,7 +874,7 @@ def build_html(m: dict[str, Any]) -> str:
         <div>
           <div class="eyebrow">Масштабирование Stage-Gate • {hotels} отеля, {rooms} номеров</div>
           <h2 class="display-title">Дорожная карта 18 мес. и <span class="serif-accent">партнерская экосистема.</span></h2>
-          <p class="slide-desc">Последовательный ввод 0 + 2 + 12 + 30 = {hotels} отеля (сумма CAPEX IT Core = {fmt_ru(s1['capex_mln'], 2)} млн ₽) и синергия с партнерами.</p>
+          <p class="slide-desc">Ядро С1 (IT Core, CAPEX {fmt_ru(s1['capex_mln'], 2)} млн ₽) → прикладные расширения (киоски, Smart HVAC, Club 2.0); пилот оценивается методикой SCM.</p>
         </div>
 
         <div class="grid-4col" style="flex: 1.05; margin: 10px 0 8px;">
@@ -840,9 +886,9 @@ def build_html(m: dict[str, Any]) -> str:
         </div>
 
         <div class="card-light card-subtle card-accent-left-blue" style="padding: 10px 16px;">
-          <div class="badge-step" style="color: var(--color-blue);">Рекомендации и валидация эффекта (Суммарный GMV {fmt_ru(partners_data['partner_ecosystem_gmv_mln'], 1)} млн ₽/год)</div>
+          <div class="badge-step" style="color: var(--color-blue);">Ядро С1 → расширения и методика пилотной оценки (GMV {fmt_ru(partners_data['partner_ecosystem_gmv_mln'], 1)} млн ₽/год)</div>
           <div style="font-size: 12px; font-weight: 600;">
-            LightGCN используется как 1-й этап отбора кандидатов с учетом стоп-листов и аллергенов; каузальная валидация пилота проектируется методом синтетического контроля SCM (Abadie et al.).
+            Старт с ядра С1 (IT Core) и последующее подключение расширений (киоски, Smart HVAC, Cosmos Club 2.0 с контекстным ранжированием по фазе CJM); методика будущего пилота Фазы 1 использует синтетический контроль SCM (Abadie et al.).
           </div>
         </div>
 
@@ -857,42 +903,41 @@ def build_html(m: dict[str, Any]) -> str:
         <div>
           <div class="eyebrow">Заключение • Пп. 1.4 и 1.5 Приложения № 3</div>
           <h2 class="display-title">Заключение и <span class="serif-accent">ключевые выводы.</span></h2>
-          <p class="slide-desc">Все 5 задач исследования подтверждены открытым MVP-прототипом, бенчмарками и расчетом USALI 12th.</p>
+          <p class="slide-desc">Все 5 задач исследования доведены до проверяемого открытого MVP-стенда, честного hold-out и модели USALI 12th.</p>
         </div>
 
         <div style="display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; flex: 1; min-height: 0; margin: 10px 0;">
-          <div class="card-light card-accent-left" style="padding: 16px 20px; justify-content: flex-start; gap: 10px;">
-            <div class="badge-step">5 итоговых выводов по задачам исследования</div>
-            <div style="font-size: 12.5px; line-height: 1.45;">
-              <p style="margin-bottom: 8px;"><b>1. Путь гостя и CRI(t) v2:</b> на {cjm['dataset_size']} диалогах точность зонирования выросла с {fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}% до {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%, перехват аварий — {cjm['emergency_caught_v2']}/{cjm['emergency_count']}, ложные VIP-эскалации — 0/12.</p>
-              <p style="margin-bottom: 8px;"><b>2. Надежность транзакций:</b> FastAPI + Transactional Outbox (1С OData v3 / Opera FIAS PI) обеспечили 0 дублей списаний, барьер выезда 409 → 200 и {gp['passed_cases']}/{gp['total_cases']} защиту Guardrails (ядро CJM p95 = {fmt_ru(cjm['latency_ms']['p95'], 2)} мс).</p>
-              <p style="margin-bottom: 8px;"><b>3. Правовой комплаенс 2026:</b> Zero-Biometric Edge CV в RAM /dev/shm (max {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс &lt; {int(cv['max_frame_lifetime_threshold_ms'])} мс, 0 байт на диске) вне 572-ФЗ; сверка на киоске разделена по ПП РФ № 1912.</p>
-              <p style="margin-bottom: 8px;"><b>4. Экономика USALI 12th:</b> Сц. 1 ({fmt_ru(s1['capex_mln'], 2)} млн ₽) дает Net CF +{fmt_ru(s1['net_cf_runrate_mln'], 2)} млн ₽/год (окупаемость {fmt_ru(s1['payback_calendar_months'], 1)} мес., IRR {fmt_ru(s1['irr_annual_pct'], 1)}%); Сц. 3 — NPV {fmt_ru(s3['npv_3y_mln'], 1)} млн ₽ и −{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂/год от Smart HVAC.</p>
-              <p><b>5. Готовность к внедрению:</b> план Stage-Gate (18 мес., {hotels} отеля, {rooms} н.) объединяет 4 партнеров (GMV {fmt_ru(s3['partner_ecosystem_gmv_mln'], 1)} млн ₽/год) и валидацию методом SCM.</p>
+          <div class="card-light card-accent-left" style="padding: 14px 18px; justify-content: flex-start; gap: 8px;">
+            <div class="badge-step">Ключевые выводы по 5 задачам исследования</div>
+            <div style="font-size: 11.6px; line-height: 1.38;">
+              <p style="margin-bottom: 6px;"><b>1. MDP, CRI(t) v2 и GFS:</b> CJM формализован в MDP (π<sub>CRI</sub>) и GFS (0,50·max + 0,50·mean). Функц. тест ({cjm['dataset_size']} д.): {fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}% → {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%, {cjm['emergency_caught_v2']}/{cjm['emergency_count']} аварий, CPU p50 = {fmt_ru(cjm['latency_ms']['p50'], 2)} мс; hold-out (N={ho['dataset_size']}, {ho['frozen_tag']}, κ=Н/Д): 0/10 VIP FP, {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% vs {fmt_ru(ho_lr['zone_accuracy_pct'], 1)}% LR (p = {format_sci_ru(float(mc_lr['p_value']))}) → RuBERT/LLM в Фазе 1.</p>
+              <p style="margin-bottom: 6px;"><b>2. Отказоустойчивая архитектура и LLM:</b> двухуровневый контур (Qwen 2.5 14B/32B Apache 2.0 / GigaChat-20B-A3B MIT под vLLM+Outlines), Transactional Outbox (1С OData v3 / Opera FIAS PI: 0 дублей, барьер 409 → 200) и {gp['passed_cases']}/{gp['total_cases']} Guardrails.</p>
+              <p style="margin-bottom: 6px;"><b>3. Правовой комплаенс РФ:</b> 152/323-ФЗ, Приказ РКН № 140 ({gp['pii_entities_masked']}/{gp['pii_entities_total']} ПДн, МЕДСИ, RoomSessionFlush), ПП РФ № 1912 на киоске; Edge CV в RAM /dev/shm спроектирован так, чтобы не обрабатывать биометрические ПДн в смысле 572-ФЗ (0 Б, max {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс &lt; {int(cv['max_frame_lifetime_threshold_ms'])} мс).</p>
+              <p style="margin-bottom: 6px;"><b>4. Расширения ядра:</b> Smart HVAC на {fmt_ru(hvac['eligible_rooms'], 0)} пригодных н. (чистая экономия ~{fmt_ru(hvac['net_savings_mln'], 1)} млн ₽/год, окуп. ~{fmt_ru(hvac['payback_years'], 1)} года, −{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂/год) и брокер Cosmos Club 2.0 (партнерский GMV {fmt_ru(s3['partner_ecosystem_gmv_mln'], 1)} млн ₽/год).</p>
+              <p><b>5. Экономика USALI 12th и методика SCM:</b> при adoption 35%, −15% haircut, {fmt_ru(labor['fte_saved'], 1)} FTE ({int(round(labor['remaining_headcount']))} чел.): NPV за 36 мес. — {fmt_band_int_ru(s1['assumption_band'])} млн (С1), {fmt_band_int_ru(s2['assumption_band'])} млн (С2) и {fmt_band_int_ru(s3['assumption_band'])} млн ₽ (С3); методика будущего пилота — синтетический контроль (SCM).</p>
             </div>
           </div>
 
-          <div style="display: flex; flex-direction: column; gap: 12px;">
-            <div class="card-light card-dark" style="padding: 13px 16px;">
-              <div class="badge-step">Апробация, код и веб-презентация</div>
-              <div style="font-size: 12px; font-weight: 700; line-height: 1.48; margin-top: 4px;">
-                • 125 автоматизированных pytest-проверок (-W error)<br>
-                • 20/20 аварий • 14/14 Guardrails • 0 дублей Outbox<br>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="card-light card-dark" style="padding: 12px 15px;">
+              <div class="badge-step">Апробация и код (тег {ho['frozen_tag']})</div>
+              <div style="font-size: 11.6px; font-weight: 700; line-height: 1.44; margin-top: 3px;">
+                • 133 автоматизированных pytest-проверок (-W error)<br>
+                • Hold-out N={ho['dataset_size']} • 14/14 Guardrails • 0 дублей • 0 Б видео<br>
                 • GitHub: <a href="{GITHUB_REPO_URL}" target="_blank" rel="noopener noreferrer" style="color: #fdba74; text-decoration: underline;">{GITHUB_REPO_URL}</a><br>
                 • Slides: <a href="{GITHUB_PAGES_URL}" target="_blank" rel="noopener noreferrer" style="color: #93c5fd; text-decoration: underline;">{GITHUB_PAGES_URL}</a>
               </div>
             </div>
 
-            <div class="card-light card-accent-top-blue" style="flex: 1; padding: 14px 16px; justify-content: flex-start; gap: 6px;">
+            <div class="card-light card-accent-top-blue" style="flex: 1; padding: 12px 15px; justify-content: flex-start; gap: 5px;">
               <div class="badge-step" style="color: var(--color-blue);">Ключевые источники (п. 1.5)</div>
-              <ol style="padding-left: 16px; font-size: 11.5px; color: var(--text-muted); line-height: 1.44;">
-                <li>152-ФЗ (ч. 5 ст. 18, ст. 10), 572-ФЗ, 402-ФЗ, 323-ФЗ; КоАП (420-ФЗ).</li>
-                <li>ПП РФ № 1912 (ЕБС); Приказ РКН № 140.</li>
-                <li>USALI 12th Revised Edition (HFTP, 2024).</li>
-                <li>Anderson C. K. (Cornell CHR, 2012) — RevPAR &amp; Reputation.</li>
-                <li>de Matos C. A. et al. (2007, JSR) — Service Recovery Paradox.</li>
-                <li>Choi S., Mattila A. S., Bolton L. E. (2021, JSR) — To Err Is Human(-oid).</li>
-                <li>Willard B. T., Louf R. (2023) — Guided Generation (Outlines).</li>
+              <ol style="padding-left: 16px; font-size: 10.9px; color: var(--text-muted); line-height: 1.38;">
+                <li>152-ФЗ (ред. 08.08.2024 № 233-ФЗ), КоАП (30.11.2024 № 420-ФЗ), 323/402/572-ФЗ.</li>
+                <li>ПП РФ от 27.11.2025 № 1912 (0001202511300001); Приказ РКН № 140 (0001202508010002).</li>
+                <li>Пресс-релиз Cosmos HG / АФК «Система» (cosmosgroup.ru, 15.04.2026: 20,9 млрд ₽).</li>
+                <li>USALI 12th (HFTP, 2024); Anderson C. K. (Cornell CHR, 2012, P. 6–11).</li>
+                <li>de Matos (2007); Choi et al. (2021, JSR); Willard &amp; Louf (2023, Outlines).</li>
+                <li>Hospitality Tech (Rose: +30% трат — наблюдаемая корреляция); Abadie (2010, SCM).</li>
               </ol>
             </div>
           </div>

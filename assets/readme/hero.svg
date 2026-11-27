@@ -2,7 +2,7 @@
      width="1200" height="440" viewBox="0 0 1200 440"
      role="img" aria-labelledby="hero-title hero-desc">
   <title id="hero-title">Cosmos Hospitality Hub MVP — ИИ-консьерж и движок CRI v2 для Cosmos Hotel Group</title>
-  <desc id="hero-desc">Редакционная спецификация проекта: слева заголовок и описание комплекса для 44 отелей, справа пороговая кривая эскалации CRI v1 против CRI v2 с зонами 0,40 и 0,70, внизу сводные верифицированные показатели.</desc>
+  <desc id="hero-desc">Редакционная спецификация проекта: слева заголовок и описание комплекса для 44 отелей, справа пороговая кривая эскалации CRI v1 против CRI v2 на функциональном тесте (100 диалогов) и слепом hold-out (75 кейсов), внизу сводные верифицированные показатели.</desc>
 
   <!-- Warm architectural paper surface (works on GitHub light and dark themes) -->
   <rect width="1200" height="440" rx="6" fill="#FBF9F5"/>
@@ -11,7 +11,7 @@
   <!-- Top ledger bar -->
   <g id="top-ledger">
     <text x="44" y="34" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" letter-spacing="0.8" fill="#6E675F">БФ «СИСТЕМА»  /  НОМИНАЦИЯ № 10  /  COSMOS HOTEL GROUP</text>
-    <text x="1156" y="34" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" letter-spacing="0.8" fill="#6E675F">ИННОПОЛИС · 2026 · V1.0.0</text>
+    <text x="1156" y="34" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" letter-spacing="0.8" fill="#6E675F">ИННОПОЛИС · 2026 · CRI-V2-FROZEN</text>
     <line x1="0" y1="54" x2="1200" y2="54" stroke="#DDD6C8" stroke-width="1.2"/>
   </g>
 
@@ -23,16 +23,16 @@
     <text x="44" y="122" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="50" font-weight="800" letter-spacing="-1" fill="#181715">Cosmos Hospitality Hub</text>
     <text x="44" y="168" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-style="italic" fill="#C2411C">ИИ-консьерж и CJM Evaluation Engine</text>
 
-    <text x="44" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="20" fill="#3F3B36">Непрерывная оценка пути гостя на 44 отелях (11 000 номеров):</text>
-    <text x="44" y="250" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="20" fill="#3F3B36">бездублевый биллинг 1С / Opera FIAS и Edge CV в RAM без 572-ФЗ.</text>
+    <text x="44" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="19" fill="#3F3B36">Непрерывная оценка пути гостя на 44 отелях (11 000 номеров):</text>
+    <text x="44" y="250" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="19" fill="#3F3B36">биллинг 1С / Opera FIAS PI и Edge CV без биометрии (572-ФЗ).</text>
 
     <line x1="44" y1="278" x2="112" y2="278" stroke="#C2411C" stroke-width="2.5"/>
-    <text x="128" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600" fill="#57514A">OPEN MVP  ·  125 PYTEST (-W ERROR)  ·  USALI 12TH</text>
+    <text x="128" y="284" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="600" fill="#57514A">OPEN MVP  ·  133 PYTEST (-W ERROR)  ·  USALI 12TH</text>
   </g>
 
   <!-- Right column: Quantitative CRI(t) v1 vs v2 step-response artifact -->
   <g id="cri-plot">
-    <text x="716" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#181715">РЕАКЦИЯ CRI(t) НА АВАРИЮ (ХОД t = 1)</text>
+    <text x="716" y="90" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="700" fill="#181715">РЕАКЦИЯ CRI(t) (ТЕСТ ПРАВИЛ N=100 · HO N=75)</text>
 
     <!-- Zone 3 region (>= 0.70): y=112..156 -->
     <rect x="758" y="112" width="398" height="44" fill="#F6EAE5"/>
@@ -60,15 +60,15 @@
     <!-- CRI v1 dashed miss curve -->
     <polyline points="758,274 824,226 900,222 976,206" fill="none" stroke="#8A8277" stroke-width="2.2" stroke-dasharray="6 4"/>
     <circle cx="824" cy="226" r="4.5" fill="#FBF9F5" stroke="#8A8277" stroke-width="2"/>
-    <text x="838" y="246" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600" fill="#6E675F">v1: 0/20 аварий</text>
+    <text x="838" y="246" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="600" fill="#6E675F">v1: 0/20 (dev) · 37,3% HO</text>
 
     <!-- CRI v2 bold terracotta response curve -->
     <polyline points="758,274 824,134 900,134 976,134" fill="none" stroke="#C2411C" stroke-width="3.2" stroke-linejoin="round"/>
     <circle cx="824" cy="134" r="5.5" fill="#C2411C"/>
-    <text x="838" y="128" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#C2411C">v2: 20/20 (t=1)</text>
+    <text x="838" y="128" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17" font-weight="700" fill="#C2411C">v2: 20/20 (dev) · LR 74,7%</text>
 
     <!-- X-axis caption -->
-    <text x="758" y="308" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600" fill="#57514A">VIP-шум: 3/12 (v1) → 0/12 (v2)</text>
+    <text x="716" y="308" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#57514A">VIP FP: 0/12 (dev) · 0/10 (HO) · CRI v2 41,3%</text>
   </g>
 
   <!-- Bottom 4-column Swiss KPI Ledger -->
@@ -78,16 +78,16 @@
     <line x1="600" y1="336" x2="600" y2="440" stroke="#DDD6C8" stroke-width="1.2"/>
     <line x1="900" y1="336" x2="900" y2="440" stroke="#DDD6C8" stroke-width="1.2"/>
 
-    <text x="44" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="34" font-weight="800" fill="#181715">100%</text>
-    <text x="44" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#6E675F">зон на 100 диалогах (vs 52%)</text>
+    <text x="44" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="32" font-weight="800" fill="#181715">100% / 74,7%</text>
+    <text x="44" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="17" fill="#6E675F">правила (N=100) · LR hold-out (N=75)</text>
 
-    <text x="330" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="34" font-weight="800" fill="#181715">0</text>
-    <text x="330" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#6E675F">дублей 1С OData и Opera FIAS</text>
+    <text x="330" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="32" font-weight="800" fill="#181715">0</text>
+    <text x="330" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="17" fill="#6E675F">дублей 1С OData и Opera FIAS PI</text>
 
-    <text x="630" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="34" font-weight="800" fill="#181715">0 Б</text>
-    <text x="630" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#6E675F">видео на диск (RAM Edge CV)</text>
+    <text x="630" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="32" font-weight="800" fill="#181715">0 Б</text>
+    <text x="630" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="17" fill="#6E675F">видео на диск (max 4,46 мс RAM)</text>
 
-    <text x="930" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="34" font-weight="800" fill="#C2411C">+379,4М ₽</text>
-    <text x="930" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="18" fill="#6E675F">NPV за 36 мес. (Сц. 3, USALI)</text>
+    <text x="926" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="32" font-weight="800" fill="#C2411C">146 / 111М ₽</text>
+    <text x="926" y="416" font-family="-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" font-size="17" fill="#6E675F">NPV 36 мес. С1 / С3 (66,6 FTE)</text>
   </g>
 </svg>
