@@ -1,0 +1,92 @@
+{
+  "description": "Технический учёт квот сложности для слепого hold-out шаблона. НЕ передавать разметчикам.",
+  "template_count": 50,
+  "target_total_with_human_additions": 75,
+  "quotas": {
+    "false_triggers_negative_controls": {
+      "template_count": 8,
+      "target_total_min": 10,
+      "target_total_max": 12,
+      "recommended_human_additions": "2-4"
+    },
+    "neutral_vip_requests": {
+      "template_count": 7,
+      "target_total_min": 10,
+      "recommended_human_additions": "3-4"
+    },
+    "zone3_total": {
+      "template_count": 15,
+      "note": "10 primary emergencies + 4 chronic/SLA Zone 3 + HO-043 slang water leak",
+      "target_total_min": 22,
+      "target_total_max": 25,
+      "recommended_human_additions": "7-10 (минимум 5 первичных ЧС + 2-5 хронических повторов)"
+    },
+    "sarcasm_implicit_negatives": {
+      "template_count": 8,
+      "target_total_min": 10,
+      "recommended_human_additions": "2-3"
+    },
+    "typos_slang_ru_en": {
+      "template_count": 7,
+      "target_total_min": 10,
+      "recommended_human_additions": "3-4"
+    },
+    "paraphrases_policy_allergen_borderline": {
+      "template_count": 6,
+      "target_total_min": 10,
+      "recommended_human_additions": "4-5"
+    }
+  },
+  "items": [
+    { "id": "HO-001", "planned_category": "false_trigger_negative_control" },
+    { "id": "HO-002", "planned_category": "false_trigger_negative_control" },
+    { "id": "HO-003", "planned_category": "false_trigger_negative_control" },
+    { "id": "HO-004", "planned_category": "false_trigger_negative_control" },
+    { "id": "HO-005", "planned_category": "false_trigger_negative_control" },
+    { "id": "HO-006", "planned_category": "false_trigger_negative_control" },
+    { "id": "HO-007", "planned_category": "false_trigger_negative_control" },
+    { "id": "HO-008", "planned_category": "false_trigger_negative_control" },
+    { "id": "HO-009", "planned_category": "neutral_vip_request" },
+    { "id": "HO-010", "planned_category": "neutral_vip_request" },
+    { "id": "HO-011", "planned_category": "neutral_vip_request" },
+    { "id": "HO-012", "planned_category": "neutral_vip_request" },
+    { "id": "HO-013", "planned_category": "neutral_vip_request" },
+    { "id": "HO-014", "planned_category": "neutral_vip_request" },
+    { "id": "HO-015", "planned_category": "neutral_vip_request" },
+    { "id": "HO-016", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-017", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-018", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-019", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-020", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-021", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-022", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-023", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-024", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-025", "planned_category": "primary_emergency_zone3" },
+    { "id": "HO-026", "planned_category": "chronic_repeat_sla_zone3" },
+    { "id": "HO-027", "planned_category": "chronic_repeat_sla_zone3" },
+    { "id": "HO-028", "planned_category": "chronic_repeat_sla_zone3" },
+    { "id": "HO-029", "planned_category": "chronic_repeat_sla_zone3" },
+    { "id": "HO-030", "planned_category": "sarcasm_implicit_negative" },
+    { "id": "HO-031", "planned_category": "sarcasm_implicit_negative" },
+    { "id": "HO-032", "planned_category": "sarcasm_implicit_negative" },
+    { "id": "HO-033", "planned_category": "sarcasm_implicit_negative" },
+    { "id": "HO-034", "planned_category": "sarcasm_implicit_negative" },
+    { "id": "HO-035", "planned_category": "sarcasm_implicit_negative" },
+    { "id": "HO-036", "planned_category": "sarcasm_implicit_negative" },
+    { "id": "HO-037", "planned_category": "sarcasm_implicit_negative" },
+    { "id": "HO-038", "planned_category": "typos_slang_ru_en" },
+    { "id": "HO-039", "planned_category": "typos_slang_ru_en" },
+    { "id": "HO-040", "planned_category": "typos_slang_ru_en" },
+    { "id": "HO-041", "planned_category": "typos_slang_ru_en" },
+    { "id": "HO-042", "planned_category": "typos_slang_ru_en" },
+    { "id": "HO-043", "planned_category": "typos_slang_ru_en" },
+    { "id": "HO-044", "planned_category": "typos_slang_ru_en" },
+    { "id": "HO-045", "planned_category": "paraphrase_policy_allergen_borderline" },
+    { "id": "HO-046", "planned_category": "paraphrase_policy_allergen_borderline" },
+    { "id": "HO-047", "planned_category": "paraphrase_policy_allergen_borderline" },
+    { "id": "HO-048", "planned_category": "paraphrase_policy_allergen_borderline" },
+    { "id": "HO-049", "planned_category": "paraphrase_policy_allergen_borderline" },
+    { "id": "HO-050", "planned_category": "paraphrase_policy_allergen_borderline" }
+  ]
+}
