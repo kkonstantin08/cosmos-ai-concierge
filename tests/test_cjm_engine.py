@@ -75,7 +75,7 @@ def test_vip_neutral_wifi_no_false_escalation() -> None:
 
 
 def test_compute_gfs_empty_and_partial_phases() -> None:
-    """GFS усредняет максимум только по непустым фазам и возвращает 0.0 для пустого пути."""
+    """GFS объединяет 0.50*max + 0.50*mean по непустым фазам (экспертное допущение) и не растворяет аварию."""
     assert compute_gfs({}) == pytest.approx(0.0)
     assert compute_gfs({1: [], 2: [], 3: [], 4: [], 5: []}) == pytest.approx(0.0)
     assert compute_gfs({2: [0.50]}) == pytest.approx(0.50)
@@ -87,8 +87,20 @@ def test_compute_gfs_empty_and_partial_phases() -> None:
         4: [0.15],
         5: [],
     }
-    expected = (0.22 + 0.85 + 0.15) / 3.0
+    mean_max = (0.22 + 0.85 + 0.15) / 3.0
+    expected = 0.50 * 0.85 + 0.50 * mean_max
     assert compute_gfs(partial) == pytest.approx(expected, rel=1e-6)
+
+    # Единичная авария 0.85 среди 4 идеальных фаз 0.05 не растворяется ниже 0.50 * 0.85
+    single_emergency = {1: [0.05], 2: [0.05], 3: [0.85], 4: [0.05], 5: [0.05]}
+    mean_single = (0.05 * 4 + 0.85) / 5.0
+    assert compute_gfs(single_emergency) == pytest.approx(0.50 * 0.85 + 0.50 * mean_single, rel=1e-6)
+    assert compute_gfs(single_emergency) >= 0.50 * 0.85
+
+    with pytest.raises(ValueError):
+        compute_gfs(partial, peak_weight=-0.1)
+    with pytest.raises(ValueError):
+        compute_gfs(partial, peak_weight=1.1)
 
 
 def test_cri_formulas_and_route_zone_boundaries() -> None:

@@ -735,12 +735,27 @@ def route_zone(cri: float) -> int:
     return 3
 
 
-def compute_gfs(phase_scores: dict[int, list[float]]) -> float:
-    """Вычисляет Guest Friction Score (GFS) как среднее максимумов по непустым фазам CJM."""
+def compute_gfs(
+    phase_scores: dict[int, list[float]],
+    *,
+    peak_weight: float = 0.50,
+) -> float:
+    """Вычисляет Guest Friction Score (GFS) по непустым фазам CJM:
+    w_peak * max(m_k) + (1 - w_peak) * mean(m_k), где m_k = max_{t in Phi_k} CRI(t).
+
+    Веса 0.50 / 0.50 — экспертное допущение, предотвращающее растворение единичной
+    критической фазы. GFS оценивает интегральное трение за проживание и не подменяет
+    пошаговый аварийный оверрайд Зоны 3 в `evaluate_turn`.
+    """
+    w_peak = _ensure_finite_number(peak_weight, "peak_weight")
+    if not (0.0 <= w_peak <= 1.0):
+        raise ValueError(f"peak_weight must be in [0.0, 1.0], got {peak_weight!r}.")
     active_maxima = [max(scores) for scores in phase_scores.values() if scores]
     if not active_maxima:
         return 0.0
-    return sum(active_maxima) / len(active_maxima)
+    mean_max = sum(active_maxima) / len(active_maxima)
+    peak_max = max(active_maxima)
+    return w_peak * peak_max + (1.0 - w_peak) * mean_max
 
 
 def _has_negation_before(tokens: list[str], idx: int, window: int = 3) -> bool:
