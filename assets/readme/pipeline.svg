@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="340" viewBox="0 0 1200 340"
+     role="img" aria-labelledby="pipe-title pipe-desc">
+  <title id="pipe-title">Четырехконтурная архитектура Cosmos Hospitality Hub MVP</title>
+  <desc id="pipe-desc">Схема обработки обращения гостя через четыре защищенных контура: шлюз обезличивания 152-ФЗ, движок CRI v2 с Guardrails, Transactional Outbox для 1С и Opera FIAS, а также небиометрический Edge CV в RAM и расчет экономики USALI 12th.</desc>
+
+  <rect width="1200" height="340" rx="20" fill="#111318"/>
+  <rect x="1.5" y="1.5" width="1197" height="337" rx="19" fill="none" stroke="#2C3344" stroke-width="1.5"/>
+
+  <text x="48" y="54" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="26" font-weight="800" fill="#FBF9F5">Сквозной контур: от обращения гостя до PMS-фолио и USALI 12th</text>
+
+  <g id="stage-1">
+    <rect x="48" y="84" width="260" height="216" rx="14" fill="#181C24" stroke="#3B82F6" stroke-width="1.5"/>
+    <text x="68" y="118" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#60A5FA">01 · 152-ФЗ / 323-ФЗ</text>
+    <text x="68" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#FBF9F5">Privacy Gate</text>
+    <text x="68" y="190" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">Маскирование ПДн (8/8)</text>
+    <text x="68" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">до вызова LLM · РКН 140</text>
+    <text x="68" y="242" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">Handoff в ГК «МЕДСИ»</text>
+    <text x="68" y="278" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#93C5FD">RoomSessionFlush</text>
+  </g>
+
+  <path d="M 308 192 L 328 192 M 322 185 L 329 192 L 322 199" fill="none" stroke="#6B7280" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g id="stage-2">
+    <rect x="330" y="84" width="260" height="216" rx="14" fill="#181C24" stroke="#E24E28" stroke-width="1.5"/>
+    <text x="350" y="118" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#F97316">02 · HUMAN-IN-LOOP</text>
+    <text x="350" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#FBF9F5">CRI v2 &amp; Pydantic</text>
+    <text x="350" y="190" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">Зоны 52% → 100% (100 д.)</text>
+    <text x="350" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">Стоп-листы / аллергены</text>
+    <text x="350" y="242" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">14/14 Hard Inventory</text>
+    <text x="350" y="278" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#FDBA74">p95 ядра 0,41 мс</text>
+  </g>
+
+  <path d="M 590 192 L 610 192 M 604 185 L 611 192 L 604 199" fill="none" stroke="#6B7280" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g id="stage-3">
+    <rect x="612" y="84" width="260" height="216" rx="14" fill="#181C24" stroke="#22C55E" stroke-width="1.5"/>
+    <text x="632" y="118" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#4ADE80">03 · PMS БИЛЛИНГ</text>
+    <text x="632" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#FBF9F5">Outbox &amp; FIAS PR</text>
+    <text x="632" y="190" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">1С OData v3 (HTTP 202)</text>
+    <text x="632" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">Opera FIAS PR сверка</text>
+    <text x="632" y="242" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">Барьер выезда 409 → 200</text>
+    <text x="632" y="278" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#86EFAC">0 дублей фолио</text>
+  </g>
+
+  <path d="M 872 192 L 892 192 M 886 185 L 893 192 L 886 199" fill="none" stroke="#6B7280" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g id="stage-4">
+    <rect x="894" y="84" width="258" height="216" rx="14" fill="#181C24" stroke="#A855F7" stroke-width="1.5"/>
+    <text x="914" y="118" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#C4B5FD">04 · EDGE CV &amp; ROI</text>
+    <text x="914" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="800" fill="#FBF9F5">RAM &amp; USALI 12th</text>
+    <text x="914" y="190" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">0 Б видео (&lt; 66 мс TTL)</text>
+    <text x="914" y="216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">HVAC: −2 656 т CO₂/год</text>
+    <text x="914" y="242" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" fill="#D1D5DB">NPV 304,4–385,1 млн ₽</text>
+    <text x="914" y="278" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="700" fill="#DDD6FE">12× L40S N+1 ЦОД</text>
+  </g>
+</svg>
