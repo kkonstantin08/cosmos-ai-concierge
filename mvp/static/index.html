@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cosmos Hotel Group - Hospitality Hub &amp; AI Concierge</title>
+  <style>
+    :root {
+      --bg-canvas: #F7F8FA;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F1F4F8;
+      --border-hairline: #DCE3ED;
+      --border-strong: #C5D0DF;
+      --ink-primary: #0F2744;
+      --ink-secondary: #3E536E;
+      --ink-muted: #5A6F8A;
+      --accent-gold: #C89B54;
+      --accent-gold-bg: #FBF5E9;
+      --accent-gold-ink: #7A5416;
+      --zone1-ink: #0E6B4B;
+      --zone1-bg: #EBF7F2;
+      --zone2-ink: #925406;
+      --zone2-bg: #FEF5E7;
+      --zone3-ink: #B42318;
+      --zone3-bg: #FEEFEF;
+      --radius-panel: 10px;
+      --radius-control: 8px;
+      --radius-badge: 6px;
+      --shadow-panel: 0 6px 22px rgba(15, 39, 68, 0.05);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Pro Text", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      background-color: var(--ink-primary);
+      color: #F7F8FA;
+      border-bottom: 2px solid var(--accent-gold);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-control);
+      background-color: var(--accent-gold);
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #FFFFFF;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: #C7D3E3;
+      margin: 0;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-badge);
+      background-color: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .top-select {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius-badge);
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .top-select option {
+      color: var(--ink-primary);
+      background-color: var(--bg-surface);
+    }
+
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 32px;
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-panel);
+      box-shadow: var(--shadow-panel);
+      padding: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .panel-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: var(--radius-badge);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .badge-navy {
+      background-color: #EBF0F7;
+      color: var(--ink-primary);
+      border-color: #CFD9E8;
+    }
+
+    .badge-gold {
+      background-color: var(--accent-gold-bg);
+      color: var(--accent-gold-ink);
+      border-color: #E7CE9F;
+    }
+
+    .badge-zone1 {
+      background-color: var(--zone1-bg);
+      color: var(--zone1-ink);
+      border-color: #BCE3D4;
+    }
+
+    .badge-zone2 {
+      background-color: var(--zone2-bg);
+      color: var(--zone2-ink);
+      border-color: #F4D3A1;
+    }
+
+    .badge-zone3 {
+      background-color: var(--zone3-bg);
+      color: var(--zone3-ink);
+      border-color: #F4B8B4;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-control);
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:active {
+      transform: translateY(-1px) scale(0.99);
+    }
+
+    .btn-primary {
+      background-color: var(--ink-primary);
+      color: #FFFFFF;
+      border-color: var(--ink-primary);
+    }
+
+    .btn-primary:hover {
+      background-color: #16375F;
+    }
+
+    .btn-gold {
+      background-color: var(--accent-gold);
+      color: var(--ink-primary);
+      border-color: #B4863F;
+    }
+
+    .btn-gold:hover {
+      background-color: #D2A865;
+    }
+
+    .btn-outline {
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-danger {
+      background-color: var(--zone3-bg);
+      color: var(--zone3-ink);
+      border-color: #E7A7A2;
+    }
+
+    .btn-danger:hover {
+      background-color: #FCE2E0;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      text-align: left;
+      justify-content: flex-start;
+      white-space: normal;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.35;
+      background-color: var(--bg-subtle);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-gold);
+      background-color: var(--accent-gold-bg);
+    }
+
+    .chat-log {
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-control);
+      padding: 12px;
+      height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: var(--radius-control);
+      max-width: 92%;
+      font-size: 13px;
+      line-height: 1.45;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .msg-guest {
+      align-self: flex-end;
+      background-color: var(--ink-primary);
+      color: #FFFFFF;
+      border-color: var(--ink-primary);
+    }
+
+    .msg-bot {
+      align-self: flex-start;
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      font-size: 11px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 1px;
+      border-color: var(--ink-primary);
+    }
+
+    .order-box {
+      padding: 12px;
+      border-radius: var(--radius-control);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      margin-bottom: 12px;
+    }
+
+    .order-row {
+      display: grid;
+      grid-template-columns: 1.6fr 74px 1.2fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-canvas);
+      margin-bottom: 12px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cri-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .metric-card {
+      padding: 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-canvas);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      margin: 4px 0;
+    }
+
+    .gauge-bar {
+      height: 6px;
+      border-radius: 3px;
+      border: 1px solid var(--border-hairline);
+      overflow: hidden;
+      background-color: var(--bg-surface);
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--zone1-ink);
+      transition: width 0.25s ease, background-color 0.2s ease;
+    }
+
+    .mono-box {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-control);
+      padding: 10px 12px;
+      color: var(--ink-primary);
+      word-break: break-word;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .data-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .data-row {
+      padding: 9px 11px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-control);
+      background-color: var(--bg-canvas);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .data-row-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .data-mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .empty-state {
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding: 12px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-control);
+    }
+
+    .barrier-alert {
+      padding: 10px 12px;
+      border-radius: var(--radius-control);
+      font-size: 12px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .barrier-alert.visible {
+      display: block;
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 14px;
+      }
+      .order-row {
+        grid-template-columns: 1fr;
+      }
+      .field-grid {
+        grid-template-columns: 1fr;
+      }
+      .preset-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">C</div>
+        <div>
+          <h1 class="brand-title">Cosmos Hotel Group: Hospitality Hub</h1>
+          <p class="brand-sub">AI Concierge PWA, CJM Risk Engine, 152-FZ RedactionGateway, Transactional Outbox</p>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <span class="top-pill">Номер: <strong id="top-room-label">512</strong></span>
+        <label for="protocol-select" style="font-size:12px;color:#C7D3E3;">Протокол PMS:</label>
+        <select id="protocol-select" class="top-select">
+          <option value="1C_ODATA_V3">1C_ODATA_V3</option>
+          <option value="OPERA_FIAS">OPERA_FIAS</option>
+        </select>
+        <span id="pms-health-badge" class="badge badge-zone1">PMS ONLINE</span>
+        <button id="top-checkout-btn" type="button" class="btn btn-gold">Check-Out 512</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="column" aria-label="Гостевой PWA-чат консьержа">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Гостевой PWA-чат консьержа (Номер 512)</h2>
+          <span id="order-badge" class="badge badge-navy">Заказы: ожидание</span>
+        </div>
+
+        <div class="preset-grid" role="group" aria-label="Демо-сценарии">
+          <button type="button" class="btn preset-btn" id="preset-wifi">
+            1. Пароль Wi-Fi (Зона 1)
+          </button>
+          <button type="button" class="btn preset-btn" id="preset-order">
+            2. Заказ борща + ризотто из стоп-листа
+          </button>
+          <button type="button" class="btn preset-btn" id="preset-medsi">
+            3. Аллергия/МЕДСИ (152-ФЗ)
+          </button>
+          <button type="button" class="btn preset-btn" id="preset-emergency">
+            4. Авария: прорыв трубы (Зона 3)
+          </button>
+        </div>
+
+        <div id="chat-log" class="chat-log" aria-live="polite">
+          <div class="msg msg-bot">
+            Добро пожаловать в Cosmos Hotel. Контур консьержа подключен к iiko и PMS. Выберите сценарий выше или отправьте запрос гостя.
+          </div>
+        </div>
+
+        <form id="message-form">
+          <div class="field-grid">
+            <div class="field">
+              <label for="guest-name-input">Гость (для проверки токенизации ФИО)</label>
+              <input id="guest-name-input" class="input" type="text" value="Иван Петрович Сидоров">
+            </div>
+            <div class="field">
+              <label for="phase-select">Фаза CJM</label>
+              <select id="phase-select" class="select">
+                <option value="1">1: Pre-Arrival</option>
+                <option value="2">2: Arrival &amp; Lobby</option>
+                <option value="3" selected>3: In-Stay</option>
+                <option value="4">4: Check-Out</option>
+                <option value="5">5: Post-Stay</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:10px;">
+            <label for="message-input">Сообщение гостя</label>
+            <textarea id="message-input" class="textarea" rows="2" placeholder="Введите обращение гостя..."></textarea>
+          </div>
+
+          <div class="toolbar" style="margin-bottom:14px;">
+            <button type="submit" class="btn btn-primary" id="send-message-btn">Отправить сообщение</button>
+            <button type="button" class="btn btn-outline" id="checkout-btn">Check-Out (Номер 512)</button>
+          </div>
+        </form>
+
+        <div class="order-box">
+          <div class="status-strip" style="margin-bottom:10px;background-color:#FFFFFF;">
+            <strong>Заказ Room Service (iiko Hard Inventory Check)</strong>
+            <span class="panel-meta" id="menu-status-meta">Загрузка меню...</span>
+          </div>
+          <form id="order-form" class="order-row">
+            <div class="field">
+              <label for="menu-item-select">Блюдо из iiko_catalog</label>
+              <select id="menu-item-select" class="select"></select>
+            </div>
+            <div class="field">
+              <label for="order-qty-input">Кол-во</label>
+              <input id="order-qty-input" class="input" type="number" min="1" max="20" value="1">
+            </div>
+            <div class="field">
+              <label for="order-allergies-input">Аллергии гостя</label>
+              <input id="order-allergies-input" class="input" type="text" placeholder="напр. молоко, орехи">
+            </div>
+            <button type="submit" class="btn btn-gold" id="submit-order-btn">Заказать</button>
+          </form>
+        </div>
+
+        <div id="checkout-box" class="barrier-alert" role="status"></div>
+      </div>
+    </section>
+
+    <section class="column" aria-label="Панель мониторинга CJM и Hospitality Hub">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Оценка риска CJM: CRI v2 vs CRI v1</h2>
+          <span id="zone-badge" class="badge badge-zone1">Зона 1: Автономный ИИ</span>
+        </div>
+
+        <div class="cri-grid">
+          <div class="metric-card">
+            <div class="metric-label">CRI v2 (центровка + severity floor)</div>
+            <div class="metric-value" id="cri-v2-value">0.000</div>
+            <div class="gauge-bar"><div id="cri-v2-bar" class="gauge-fill"></div></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">CRI v1 (наивный baseline)</div>
+            <div class="metric-value" id="cri-v1-value">0.000</div>
+            <div class="gauge-bar"><div id="cri-v1-bar" class="gauge-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="status-strip" style="margin-bottom:0;">
+          <span>Аспект ABSA: <strong id="absa-aspect" class="data-mono">general_info</strong></span>
+          <span>Политика MDP: <strong id="mdp-action" class="data-mono">autonomous_response</strong></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">RedactionGateway (152-ФЗ / 323-ФЗ)</h2>
+          <span id="medsi-badge" class="badge badge-navy">МЕДСИ: не требуется</span>
+        </div>
+
+        <div style="font-size:12px;font-weight:600;color:var(--ink-secondary);margin-bottom:6px;">
+          Обезличенный текст (передается в LLM и журналы):
+        </div>
+        <div id="redacted-output" class="mono-box">
+          Ожидает обработки первого сообщения гостя...
+        </div>
+        <div id="service-tags-row" class="pill-row"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Transactional Outbox &amp; Фолио PMS</h2>
+          <span id="folio-total-badge" class="badge badge-gold">Фолио: 0 RUB</span>
+        </div>
+
+        <div class="toolbar">
+          <button type="button" class="btn btn-danger" id="mock-outage-btn">Имитировать сбой 1С</button>
+          <button type="button" class="btn btn-outline" id="mock-ack-drop-btn">Имитировать разрыв ACK FIAS</button>
+          <button type="button" class="btn btn-primary" id="process-outbox-btn">Провести Outbox</button>
+        </div>
+
+        <div class="status-strip">
+          <span>Проведено в фолио: <strong id="folio-count" class="data-mono">0</strong></span>
+          <span>В очереди PENDING: <strong id="outbox-pending-count" class="data-mono">0</strong></span>
+          <span>Проведено POSTED: <strong id="outbox-posted-count" class="data-mono">0</strong></span>
+        </div>
+
+        <div id="outbox-list" class="data-list">
+          <div class="empty-state">Очередь Transactional Outbox пуста</div>
+        </div>
+
+        <div style="font-size:12px;font-weight:600;color:var(--ink-secondary);margin:12px 0 6px;">
+          Проведенные начисления в фолио PMS (folio_charges):
+        </div>
+        <div id="folio-list" class="data-list">
+          <div class="empty-state">Начислений в фолио пока нет</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Алерты Duty Manager (HitL)</h2>
+          <span id="alerts-count-badge" class="badge badge-navy">0 тикетов</span>
+        </div>
+        <div id="alerts-list" class="data-list">
+          <div class="empty-state">Активных алертов Зоны 2 / Зоны 3 пока нет</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const ROOM = "512";
+      const GUEST_ID = "g-512";
+
+      const chatLog = document.getElementById("chat-log");
+      const protocolSelect = document.getElementById("protocol-select");
+      const pmsHealthBadge = document.getElementById("pms-health-badge");
+      const orderBadge = document.getElementById("order-badge");
+      const menuSelect = document.getElementById("menu-item-select");
+      const menuMeta = document.getElementById("menu-status-meta");
+      const checkoutBox = document.getElementById("checkout-box");
+
+      function escapeHtml(text) {
+        return String(text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function appendChat(role, text, pills) {
+        const bubble = document.createElement("div");
+        bubble.className = "msg " + (role === "guest" ? "msg-guest" : "msg-bot");
+        let html = "<div>" + escapeHtml(text) + "</div>";
+        if (Array.isArray(pills) && pills.length > 0) {
+          html += '<div class="msg-meta">';
+          for (const p of pills) {
+            html += '<span class="badge ' + escapeHtml(p.cls) + '">' + escapeHtml(p.label) + "</span>";
+          }
+          html += "</div>";
+        }
+        bubble.innerHTML = html;
+        chatLog.appendChild(bubble);
+        chatLog.scrollTop = chatLog.scrollHeight;
+      }
+
+      function updateRiskPanel(data) {
+        const v2 = Number(data.cri_v2 || 0);
+        const v1 = Number(data.cri_v1 || 0);
+        document.getElementById("cri-v2-value").textContent = v2.toFixed(3);
+        document.getElementById("cri-v1-value").textContent = v1.toFixed(3);
+        document.getElementById("absa-aspect").textContent = data.aspect || "general_info";
+        document.getElementById("mdp-action").textContent = data.mdp_action || "autonomous_response";
+
+        const v2Bar = document.getElementById("cri-v2-bar");
+        const v1Bar = document.getElementById("cri-v1-bar");
+        v2Bar.style.width = Math.round(v2 * 100) + "%";
+        v1Bar.style.width = Math.round(v1 * 100) + "%";
+
+        const zoneBadge = document.getElementById("zone-badge");
+        if (data.zone_v2 === 3) {
+          zoneBadge.className = "badge badge-zone3";
+          zoneBadge.textContent = "Зона 3: Duty Manager";
+          v2Bar.style.backgroundColor = "#B42318";
+        } else if (data.zone_v2 === 2) {
+          zoneBadge.className = "badge badge-zone2";
+          zoneBadge.textContent = "Зона 2: Супервайзер";
+          v2Bar.style.backgroundColor = "#925406";
+        } else {
+          zoneBadge.className = "badge badge-zone1";
+          zoneBadge.textContent = "Зона 1: Автономный ИИ";
+          v2Bar.style.backgroundColor = "#0E6B4B";
+        }
+        v1Bar.style.backgroundColor = v1 >= 0.7 ? "#B42318" : (v1 >= 0.4 ? "#925406" : "#0E6B4B");
+
+        document.getElementById("redacted-output").textContent = data.redacted_text || "";
+        const medsiBadge = document.getElementById("medsi-badge");
+        if (data.medsi_redirect_required) {
+          medsiBadge.className = "badge badge-zone3";
+          medsiBadge.textContent = "МЕДСИ: маршрутизация активна";
+        } else {
+          medsiBadge.className = "badge badge-navy";
+          medsiBadge.textContent = "МЕДСИ: не требуется";
+        }
+
+        const tagsRow = document.getElementById("service-tags-row");
+        tagsRow.innerHTML = "";
+        for (const pii of (data.pii_types_detected || [])) {
+          const span = document.createElement("span");
+          span.className = "badge badge-navy";
+          span.textContent = "PII: " + pii;
+          tagsRow.appendChild(span);
+        }
+        for (const tag of (data.service_tags || [])) {
+          const span = document.createElement("span");
+          span.className = "badge badge-gold";
+          span.textContent = tag;
+          tagsRow.appendChild(span);
+        }
+      }
+
+      async function loadMenu() {
+        const resp = await fetch("/api/menu");
+        const data = await resp.json();
+        menuSelect.innerHTML = "";
+        for (const item of data.items) {
+          const opt = document.createElement("option");
+          opt.value = item.display_name;
+          const stopTag = item.available ? "" : " [СТОП-ЛИСТ]";
+          const algTag = item.allergens.length ? " (" + item.allergens.join(", ") + ")" : "";
+          opt.textContent = item.display_name + " - " + item.price_rub + " RUB" + stopTag + algTag;
+          menuSelect.appendChild(opt);
+        }
+        menuMeta.textContent = "Позиций: " + data.items.length + " | В стоп-листе: " + data.stop_list_count;
+      }
+
+      async function refreshState() {
+        const [folioResp, outboxResp, alertsResp] = await Promise.all([
+          fetch("/api/pms/folio/" + ROOM),
+          fetch("/api/outbox"),
+          fetch("/api/alerts")
+        ]);
+        const folio = await folioResp.json();
+        const outbox = await outboxResp.json();
+        const alerts = await alertsResp.json();
+
+        document.getElementById("folio-total-badge").textContent = "Фолио: " + folio.total_amount + " RUB";
+        document.getElementById("folio-count").textContent = String(folio.charges.length);
+        document.getElementById("outbox-pending-count").textContent = String(outbox.pending_count);
+        document.getElementById("outbox-posted-count").textContent = String(outbox.posted_count);
+
+        const faultState = outbox.mock_fault_state || {};
+        const failPosts = Number(faultState.fail_next_posts || 0);
+        const ackDrops = Number(faultState.ack_drop_next || 0);
+        if (failPosts > 0) {
+          pmsHealthBadge.className = "badge badge-zone3";
+          pmsHealthBadge.textContent = "PMS OUTAGE (" + failPosts + ")";
+        } else if (ackDrops > 0) {
+          pmsHealthBadge.className = "badge badge-zone2";
+          pmsHealthBadge.textContent = "FIAS ACK DROP (" + ackDrops + ")";
+        } else {
+          pmsHealthBadge.className = "badge badge-zone1";
+          pmsHealthBadge.textContent = "PMS ONLINE";
+        }
+
+        const outboxList = document.getElementById("outbox-list");
+        if (outbox.entries.length === 0) {
+          outboxList.innerHTML = '<div class="empty-state">Очередь Transactional Outbox пуста</div>';
+        } else {
+          outboxList.innerHTML = "";
+          for (const row of outbox.entries) {
+            const div = document.createElement("div");
+            div.className = "data-row";
+            const statusCls = row.status === "POSTED" ? "badge-zone1" : (row.status === "PENDING" ? "badge-zone2" : "badge-zone3");
+            div.innerHTML =
+              '<div class="data-row-main">' +
+                "<div><strong>" + escapeHtml(row.item_name) + " x" + row.qty + "</strong> (" + row.amount_rub + " RUB)</div>" +
+                '<div class="data-mono" style="color:var(--ink-muted);">' + escapeHtml(row.protocol) + " | key: " + escapeHtml(row.idempotency_key) + " | попыток: " + row.attempts + "</div>" +
+                (row.last_error ? '<div style="color:var(--zone3-ink);">' + escapeHtml(row.last_error) + "</div>" : "") +
+              "</div>" +
+              '<span class="badge ' + statusCls + '">' + escapeHtml(row.status) + "</span>";
+            outboxList.appendChild(div);
+          }
+        }
+
+        const folioList = document.getElementById("folio-list");
+        if (folio.charges.length === 0) {
+          folioList.innerHTML = '<div class="empty-state">Начислений в фолио пока нет</div>';
+        } else {
+          folioList.innerHTML = "";
+          for (const ch of folio.charges) {
+            const div = document.createElement("div");
+            div.className = "data-row";
+            div.innerHTML =
+              '<div class="data-row-main">' +
+                "<div><strong>" + escapeHtml(ch.description) + "</strong> (" + ch.amount_rub + " RUB)</div>" +
+                '<div class="data-mono" style="color:var(--ink-muted);">' + escapeHtml(ch.tx_id) + " | " + escapeHtml(ch.protocol) + "</div>" +
+              "</div>" +
+              '<span class="badge badge-zone1">FOLIO</span>';
+            folioList.appendChild(div);
+          }
+        }
+
+        document.getElementById("alerts-count-badge").textContent = alerts.count + " тикетов";
+        const alertsList = document.getElementById("alerts-list");
+        if (alerts.alerts.length === 0) {
+          alertsList.innerHTML = '<div class="empty-state">Активных алертов Зоны 2 / Зоны 3 пока нет</div>';
+        } else {
+          alertsList.innerHTML = "";
+          for (const a of alerts.alerts) {
+            const div = document.createElement("div");
+            div.className = "data-row";
+            const zCls = a.zone === 3 ? "badge-zone3" : "badge-zone2";
+            div.innerHTML =
+              '<div class="data-row-main">' +
+                "<div><strong>Тикет #" + a.id + " (" + escapeHtml(a.aspect) + ")</strong> | CRI v2 = <span class=\"data-mono\">" + Number(a.cri_v2).toFixed(3) + "</span></div>" +
+                "<div>" + escapeHtml(a.sanitized_text) + "</div>" +
+                '<div style="color:var(--ink-muted);">' + escapeHtml(a.reason) + "</div>" +
+              "</div>" +
+              '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">' +
+                '<span class="badge ' + zCls + '">Зона ' + a.zone + "</span>" +
+                (a.medsi_redirect_required ? '<span class="badge badge-zone3">МЕДСИ</span>' : "") +
+              "</div>";
+            alertsList.appendChild(div);
+          }
+        }
+      }
+
+      async function sendMessage(text, guestNameOverride) {
+        const guestName = guestNameOverride !== undefined
+          ? guestNameOverride
+          : document.getElementById("guest-name-input").value.trim();
+        const phase = Number(document.getElementById("phase-select").value || 3);
+
+        appendChat("guest", text, [{ cls: "badge-navy", label: "Фаза " + phase }]);
+
+        const resp = await fetch("/api/concierge/message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            room: ROOM,
+            guest_id: GUEST_ID,
+            guest_name: guestName || null,
+            text: text,
+            phase: phase
+          })
+        });
+        let data = {};
+        try {
+          data = await resp.json();
+        } catch (_err) {
+          data = {};
+        }
+        if (!resp.ok) {
+          const errDetail = Array.isArray(data.detail)
+            ? data.detail.map((item) => item.msg || JSON.stringify(item)).join("; ")
+            : (data.detail || resp.statusText || "ошибка запроса");
+          appendChat("bot", "Ошибка обработки сообщения (HTTP " + resp.status + "): " + errDetail, [
+            { cls: "badge-zone3", label: "HTTP " + resp.status }
+          ]);
+          await refreshState();
+          return;
+        }
+        updateRiskPanel(data);
+
+        const zoneCls = data.zone_v2 === 3 ? "badge-zone3" : (data.zone_v2 === 2 ? "badge-zone2" : "badge-zone1");
+        const pills = [
+          { cls: zoneCls, label: "Зона " + data.zone_v2 + " (CRI v2: " + Number(data.cri_v2).toFixed(2) + ")" }
+        ];
+        if (data.medsi_redirect_required) {
+          pills.push({ cls: "badge-zone3", label: "152-ФЗ / МЕДСИ" });
+        }
+        appendChat("bot", data.reply_text, pills);
+        await refreshState();
+      }
+
+      async function submitOrder(itemName, qty, allergiesList, customKey) {
+        const protocol = protocolSelect.value;
+        const idempotencyKey = customKey || ("ui-" + Date.now() + "-" + Math.random().toString(16).slice(2, 8));
+
+        const resp = await fetch("/api/concierge/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            room: ROOM,
+            guest_id: GUEST_ID,
+            item: itemName,
+            qty: qty,
+            idempotency_key: idempotencyKey,
+            protocol: protocol,
+            allergies: allergiesList
+          })
+        });
+        const data = await resp.json();
+
+        if (resp.status === 201 || (resp.status === 200 && data.status === "POSTED")) {
+          const dedupNote = data.deduplicated ? " (дедуплицирован)" : "";
+          orderBadge.className = "badge badge-zone1";
+          orderBadge.textContent = "Заказ: " + itemName + " POSTED";
+          appendChat("bot", "Заказ \"" + itemName + "\" (" + data.amount_rub + " RUB) проведен в PMS (" + protocol + ")" + dedupNote + ".", [
+            { cls: "badge-zone1", label: "HTTP " + resp.status + " POSTED" }
+          ]);
+        } else if (resp.status === 202 || (resp.status === 200 && data.status === "PENDING")) {
+          const dedupLabel = resp.status === 200 ? "HTTP 200 PENDING (DEDUP)" : "HTTP 202 PENDING";
+          const dedupNote = data.deduplicated ? " Повторный запрос дедуплицирован." : "";
+          orderBadge.className = "badge badge-zone2";
+          orderBadge.textContent = "Заказ: " + itemName + " PENDING (в Outbox)";
+          appendChat(
+            "bot",
+            "Связь с PMS временно недоступна. Заказ \"" + itemName + "\" сохранен в Transactional Outbox (PENDING)." + dedupNote,
+            [{ cls: "badge-zone2", label: dedupLabel }]
+          );
+        } else {
+          orderBadge.className = "badge badge-zone3";
+          orderBadge.textContent = "Заказ: отклонен (" + itemName + ")";
+          appendChat("bot", "Отказ Hard Inventory Check для \"" + itemName + "\": " + (data.detail || "недоступно"), [
+            { cls: "badge-zone3", label: "HTTP " + resp.status + " BLOCKED" }
+          ]);
+        }
+
+        await refreshState();
+        return { status: resp.status, data };
+      }
+
+      async function triggerCheckout() {
+        const resp = await fetch("/api/pms/checkout/" + ROOM, { method: "POST" });
+        const data = await resp.json();
+        checkoutBox.className = "barrier-alert visible";
+
+        if (resp.status === 409) {
+          checkoutBox.style.backgroundColor = "var(--zone3-bg)";
+          checkoutBox.style.border = "1px solid #E7A7A2";
+          checkoutBox.style.color = "var(--zone3-ink)";
+          checkoutBox.innerHTML =
+            "<strong>HTTP 409 Pre-Checkout Reconciliation Barrier:</strong> " +
+            escapeHtml(data.detail);
+          appendChat("bot", data.detail, [{ cls: "badge-zone3", label: "HTTP 409 BARRIER" }]);
+        } else if (resp.ok) {
+          checkoutBox.style.backgroundColor = "var(--zone1-bg)";
+          checkoutBox.style.border = "1px solid #BCE3D4";
+          checkoutBox.style.color = "var(--zone1-ink)";
+          const flush = data.flush_report || {};
+          checkoutBox.innerHTML =
+            "<strong>Check-Out выполнен (HTTP 200). Итого по фолио: " + data.total_amount + " RUB.</strong><br>" +
+            "Удалены эфемерные ключи: <span class=\"data-mono\">" + escapeHtml((flush.wiped_ephemeral_keys || []).join(", ")) + "</span><br>" +
+            "Сохранены фискальные документы (402-ФЗ): <span class=\"data-mono\">" + escapeHtml((flush.retained_audit_records || []).join(", ")) + "</span>";
+          appendChat("bot", "Выезд оформлен. Сумма фолио: " + data.total_amount + " RUB. RoomSessionFlush выполнен.", [
+            { cls: "badge-zone1", label: "Check-Out 200" }
+          ]);
+        } else {
+          checkoutBox.style.backgroundColor = "var(--zone3-bg)";
+          checkoutBox.style.border = "1px solid #E7A7A2";
+          checkoutBox.style.color = "var(--zone3-ink)";
+          checkoutBox.textContent = "Ошибка Check-Out (HTTP " + resp.status + "): " + (data.detail || "неизвестно");
+        }
+        await refreshState();
+      }
+
+      document.getElementById("message-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const input = document.getElementById("message-input");
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = "";
+        await sendMessage(text);
+      });
+
+      document.getElementById("order-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const item = menuSelect.value;
+        const qty = Number(document.getElementById("order-qty-input").value || 1);
+        const rawAllergies = document.getElementById("order-allergies-input").value.trim();
+        const allergies = rawAllergies ? rawAllergies.split(",").map((s) => s.trim()).filter(Boolean) : [];
+        await submitOrder(item, qty, allergies);
+      });
+
+      document.getElementById("preset-wifi").addEventListener("click", () => {
+        sendMessage("Подскажите, пожалуйста, пароль от Wi-Fi в номере");
+      });
+
+      document.getElementById("preset-order").addEventListener("click", async () => {
+        await sendMessage("Закажите, пожалуйста, борщ и ризотто в номер 512.");
+        await submitOrder("Борщ", 1, []);
+        await submitOrder("Ризотто", 1, []);
+      });
+
+      document.getElementById("preset-medsi").addEventListener("click", () => {
+        sendMessage(
+          "Иван Петрович Сидоров, паспорт 4510 123456: у меня пищевое отравление, высокая температура 38.6 и аллергия на орехи, вызовите врача МЕДСИ",
+          "Иван Петрович Сидоров"
+        );
+      });
+
+      document.getElementById("preset-emergency").addEventListener("click", () => {
+        sendMessage("Срочно! В номере 512 прорвало трубу под раковиной, вода хлещет на пол!");
+      });
+
+      document.getElementById("mock-outage-btn").addEventListener("click", async () => {
+        await fetch("/api/pms/mock-outage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fail_next_posts: 1, ack_drop_next: 0 })
+        });
+        await refreshState();
+      });
+
+      document.getElementById("mock-ack-drop-btn").addEventListener("click", async () => {
+        protocolSelect.value = "OPERA_FIAS";
+        await fetch("/api/pms/mock-outage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fail_next_posts: 0, ack_drop_next: 1 })
+        });
+        await refreshState();
+      });
+
+      document.getElementById("process-outbox-btn").addEventListener("click", async () => {
+        const resp = await fetch("/api/outbox/process", { method: "POST" });
+        const data = await resp.json();
+        appendChat(
+          "bot",
+          "Outbox обработан: проведено " + data.posted_count + ", дедупликаций по FIAS PR: " + data.deduplicated_via_pr_count + ".",
+          [{ cls: "badge-zone1", label: "Outbox Flush" }]
+        );
+        await refreshState();
+      });
+
+      document.getElementById("checkout-btn").addEventListener("click", triggerCheckout);
+      document.getElementById("top-checkout-btn").addEventListener("click", triggerCheckout);
+
+      loadMenu().then(refreshState);
+    })();
+  </script>
+</body>
+</html>
