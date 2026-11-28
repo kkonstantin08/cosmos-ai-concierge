@@ -1478,7 +1478,6 @@ def test_github_repo_config_and_sensitive_exclusions() -> None:
 
     gitignore = (ROOT_DIR / ".gitignore").read_text(encoding="utf-8")
     for excluded in (
-        "Согласия_стипендии.pdf",
         ".agents/",
         "docs/research/",
         "docs/architecture/",
@@ -1488,6 +1487,21 @@ def test_github_repo_config_and_sensitive_exclusions() -> None:
         "__pycache__/",
     ):
         assert excluded in gitignore, f"В .gitignore отсутствует критическое исключение: {excluded!r}"
+    for organizer_name in (
+        "Согласия_стипендии.pdf",
+        "Положение о стипендиальном конкурсе",
+        "Номинации и темы для вузов",
+        "Приложение 2_Вузы.pdf",
+        "Структура презентации_вузы.pdf",
+    ):
+        assert organizer_name not in gitignore, (
+            f"Имя служебного файла организаторов {organizer_name!r} следует держать в .git/info/exclude, а не в .gitignore"
+        )
+
+    dev_doc = (ROOT_DIR / "docs" / "DEVELOPMENT.md").read_text(encoding="utf-8")
+    assert "пересборка нужна только при изменении" in dev_doc, (
+        "В docs/DEVELOPMENT.md нужно уточнить, что готовые PDF/DOCX уже лежат в deliverables/"
+    )
 
     pyproject = (ROOT_DIR / "pyproject.toml").read_text(encoding="utf-8")
     assert 'version = "1.1.0"' in pyproject, "В pyproject.toml ожидается version = \"1.1.0\""
