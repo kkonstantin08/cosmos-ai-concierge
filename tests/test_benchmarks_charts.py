@@ -173,6 +173,11 @@ def test_run_all_benchmarks_generates_valid_metrics_json(tmp_path: Path) -> None
     assert fin["scenarios"]["s2"]["payback_calendar_months"] > 24.0
     assert fin["scenarios"]["s3"]["partner_ecosystem_gmv_mln"] == pytest.approx(1120.0)
     assert set(fin["scenarios"]["s2"]["assumption_band"].keys()) == {"pessimistic", "base", "optimistic"}
+    sens = fin["sensitivity"]
+    assert "p_detect" in sens and "ota_conversion" in sens and "k_ancillary" in sens and "commercial_stress" in sens
+    assert sens["p_detect"]["s2"]["0.25"]["npv_3y_mln"] == pytest.approx(9.75, abs=0.2)
+    assert sens["commercial_stress"]["ota_012_anc_050_zero_gri"]["s1"]["npv_3y_mln"] == pytest.approx(10.6, abs=0.2)
+    assert "base_zero_labor" in fin["breakeven_delta_gri"]["stress_cases"]
 
 
 def test_generate_all_figures_creates_high_res_300_dpi_pngs(tmp_path: Path) -> None:
@@ -228,6 +233,8 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     mutated["holdout_benchmark"]["dataset_size"] = 150
     mutated["holdout_benchmark"]["models"]["cri_v2_frozen"]["zone_accuracy_pct"] = 48.5
     mutated["holdout_benchmark"]["models"]["cri_v2_frozen"]["zone_accuracy_wilson_95"] = [40.6, 56.5]
+    mutated["holdout_benchmark"]["models"]["cri_v2_frozen"]["emergency_recall_pct"] = 35.3
+    mutated["holdout_benchmark"]["models"]["cri_v2_frozen"]["emergency_recall_wilson_95"] = [17.3, 58.7]
     mutated["holdout_benchmark"]["models"]["tfidf_logreg"]["zone_accuracy_pct"] = 79.2
     mutated["holdout_benchmark"]["models"]["tfidf_logreg"]["zone_accuracy_wilson_95"] = [72.0, 85.0]
     mutated["holdout_benchmark"]["comparisons"]["mcnemar_vs_tfidf_logreg"]["discordant_a_only"] = 3
@@ -263,6 +270,7 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
         eb_count = 0
         for ax in self.axes:
             chunks.append(ax.get_title())
+            chunks.extend(lbl.get_text() for lbl in ax.get_yticklabels())
             chunks.extend(t.get_text() for t in ax.texts)
             leg = ax.get_legend()
             if leg is not None:
@@ -286,6 +294,8 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     assert "b=3, c=31" in fig1_txt
     assert captured_errorbars["fig1_hitl_ablation.png"] >= 2
     assert "73 FTE" not in fig1_txt
+    assert "независим" not in fig1_txt.casefold()
+    assert "метадан" in fig1_txt.casefold()
 
     fig2_txt = captured_texts["fig2_c4_architecture.png"]
     assert "75%" in fig2_txt
@@ -297,6 +307,7 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     assert "PI Read-before-Retry" in fig2_txt
     assert "PR Read-before-Retry" not in fig2_txt
     assert "48,5" in fig2_txt
+    assert "GigaChat 3.1 Lightning" in fig2_txt
     assert "LightGCN" not in fig2_txt
 
     fig3_txt = captured_texts["fig3_zero_biometric_cv.png"]
@@ -306,6 +317,8 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     assert "572-ФЗ" in fig3_txt
     assert "не подпадает под 572-ФЗ" not in fig3_txt
     assert "Вне сферы 572-ФЗ" not in fig3_txt
+    assert "синтет" in fig3_txt.casefold()
+    assert "без YOLO" in fig3_txt
 
     fig4_txt = captured_texts["fig4_financial_dynamics.png"]
     assert "48 мес." in fig4_txt
@@ -318,11 +331,14 @@ def test_generate_all_figures_reflects_mutated_metrics_json(
     assert "144,4" in fig4_txt
 
     fig5_txt = captured_texts["fig5_mvp_dashboard.png"]
-    assert "200 диалогов" in fig5_txt
+    assert "200 д." in fig5_txt
     assert "197/200 точно" in fig5_txt
     assert "NPV 48 мес." in fig5_txt
     assert "блокировка подмен цены:" in fig5_txt
     assert "запрос PI (" in fig5_txt
     assert "48,5" in fig5_txt
+    assert "recall 35,3% [17,3; 58,7]%" in fig5_txt
     assert "88,8" in fig5_txt
     assert "144,4" in fig5_txt
+    assert "синтет" in fig5_txt.casefold()
+    assert "имитац" in fig5_txt.casefold()

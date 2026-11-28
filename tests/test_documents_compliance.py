@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html as html_lib
 import json
 import logging
 import re
@@ -35,7 +36,7 @@ EXPECTED_FIGURES: tuple[tuple[int, str, str], ...] = (
     (
         1,
         "fig1_hitl_ablation.png",
-        "Рисунок 1 — Архитектура маршрутизации Human-in-the-Loop (CRI v2): функциональный тест (n=100) и независимый hold-out (n=75)",
+        "Рисунок 1 — Архитектура маршрутизации Human-in-the-Loop (CRI v2): функциональный тест (n=100) и отложенный hold-out (n=75)",
     ),
     (
         2,
@@ -43,19 +44,19 @@ EXPECTED_FIGURES: tuple[tuple[int, str, str], ...] = (
         "Рисунок 2 — Контейнерная C4-диаграмма программно-аппаратного комплекса «ИИ-консьерж Cosmos»",
     ),
     (
-        3,
+        0,
         "fig3_zero_biometric_cv.png",
-        "Рисунок 3 — Контур небиометрической видеоаналитики Zero-Biometric Edge CV и разграничение контуров по ПП РФ № 1912",
+        "Доп. схема (репозиторий) — Контур небиометрической видеоаналитики Zero-Biometric Edge CV и разграничение контуров по ПП РФ № 1912",
+    ),
+    (
+        3,
+        "fig4_financial_dynamics.png",
+        "Рисунок 3 — Финансовая динамика пофазного внедрения (36 мес.) и структура прироста EBITDA Cosmos HG",
     ),
     (
         4,
-        "fig4_financial_dynamics.png",
-        "Рисунок 4 — Финансовая динамика пофазного внедрения (36 мес.) и структура прироста EBITDA Cosmos HG",
-    ),
-    (
-        5,
         "fig5_mvp_dashboard.png",
-        "Рисунок 5 — Снимок верифицированного прогона прототипа Cosmos Hospitality Hub MVP",
+        "Рисунок 4 — Снимок верифицированного прогона прототипа Cosmos Hospitality Hub MVP",
     ),
 )
 
@@ -63,7 +64,7 @@ EXPECTED_DOCX_FIGURES: tuple[tuple[int, str, str], ...] = (
     (
         1,
         "fig1_hitl_ablation.png",
-        "Рисунок 1 — Архитектура маршрутизации Human-in-the-Loop (CRI v2): функциональный тест (n=100) и независимый hold-out (n=75)",
+        "Рисунок 1 — Архитектура маршрутизации Human-in-the-Loop (CRI v2): функциональный тест (n=100) и отложенный hold-out (n=75)",
     ),
     (
         2,
@@ -752,6 +753,15 @@ def test_no_obsolete_or_fabricated_tokens_in_docx_and_pdf() -> None:
         "без явного счетчика Nповт",
         "до подачи",
         "v1.0.0",
+        "Единственной открытой",
+        "разметка одним автором",
+        "146,3 (",
+        "расширением периметра",
+        "независимый",
+        "single_human_out_of_design",
+        "7 070",
+        "100% правовым комплаенсом",
+        "отложенный слепой hold-out",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -774,6 +784,7 @@ def test_no_obsolete_or_fabricated_tokens_in_docx_and_pdf() -> None:
         "Об утверждении Правил предоставления гостиничных услуг и услуг иных средств размещения в Российской Федерации",
         "itogi-2025-goda-vyrucka-cosmos-hotel-group-uvelicilas-na-20-do-209-mlrd-rublej",
         "hospitalitytech.com",
+        "habr.com/ru/articles/1014478",
     )
     pdf_url_norm = pdf_full_text.replace("- ", "-")
     for token in required_bib_tokens:
@@ -868,9 +879,47 @@ def test_pdf_page_count_formulas_metrics_and_toc_sync() -> None:
         "синтетического контроля (SCM)",
         "αAI = 0,50",
         "kRU = 0,25 / 0,75",
+        "13,3; 53,1",
+        "65,7; 96,7",
+        "GigaChat-3.1-Lightning",
+        "GigaChat-3.1-Ultra",
+        "не требуется (NPV > 0 при ΔGRI = 0)",
+        "9,8",
+        "10,6",
+        "−147,4",
+        "−93,3",
+        "38,7",
+        "1,37 / 3,43 / 2,45",
+        "44 отеля в 28 городах",
+        "7 072",
+        "+8%",
+        "фонду на конец года",
+        "среднегодовой фонд",
+        "19,14",
+        "122,8",
+        "122,7",
+        "CRI v2.1",
+        "146 [−13; 366]",
+        "57 [−157; 387]",
+        "111 [−103; 441]",
+        "изолированным субагентом",
+        "отложенный",
+        "TF-IDF + LR + метаданные",
+        "1/27",
+        "3,7%",
+        "63/75",
+        "32,0%",
+        "на синтетических кадрах",
+        "на имитации PMS",
+        "эквивалентны",
+        "9,7",
+        "одной рабочей машине",
     ]
+    full_pdf_hyphen_norm = full_pdf.replace("- ", "-").replace(" -", "-")
     for tok in required_tokens:
-        assert tok in full_pdf, f"Ключевое значение из metrics_summary.json отсутствует в PDF: {tok!r}"
+        assert tok in full_pdf or tok in full_pdf_hyphen_norm, (
+            f"Ключевое значение из metrics_summary.json отсутствует в PDF: {tok!r}"
+        )
 
     # 3. Точная синхронизация номеров страниц в СОДЕРЖАНИЕ с реальными страницами PDF
     doc_root, _, _, _, _ = _load_docx_xmls()
@@ -890,6 +939,44 @@ def test_pdf_page_count_formulas_metrics_and_toc_sync() -> None:
         assert title.casefold() in cleaned_page_cf, (
             f"Раздел {title!r} указан в СОДЕРЖАНИЕ на стр. {page_num}, но не найден на этой странице PDF!"
         )
+
+    # 4. Проверка структуры транспонированной Таблицы 7 (4 колонки) и 4 раздельных абзацев раздела 3.5
+    body_elems = list(body)
+    data_tables = [
+        el for el in body_elems
+        if _local_tag(el) == "tbl" and el.find(f".//{{{M_NS}}}oMath") is None
+    ][1:]
+    assert len(data_tables) == 7
+    tbl2_rows = data_tables[1].findall(f"{{{W_NS}}}tr")
+    assert len(tbl2_rows[0].findall(f"{{{W_NS}}}tc")) == 6
+    tbl2_text = _norm_ws(" ".join(_p_text(p) for p in data_tables[1].findall(f".//{{{W_NS}}}p")))
+    assert "13,3; 53,1" in tbl2_text and "65,7; 96,7" in tbl2_text
+
+    tbl7_rows = data_tables[6].findall(f"{{{W_NS}}}tr")
+    assert len(tbl7_rows) >= 12, f"Ожидалась транспонированная Таблица 7 (>= 12 строк), получено {len(tbl7_rows)}"
+    assert len(tbl7_rows[0].findall(f"{{{W_NS}}}tc")) == 4, (
+        "Таблица 7 должна быть транспонирована в формат 4 колонок (фактор + С1 + С2 + С3)"
+    )
+
+    idx_3_5 = next(
+        i for i, el in enumerate(body_elems)
+        if _local_tag(el) == "p" and _norm_ws(_p_text(el)) == "3.5. Ограничения исследования и направления дальнейшей работы"
+    )
+    idx_zakl = next(
+        i for i, el in enumerate(body_elems)
+        if _local_tag(el) == "p" and _norm_ws(_p_text(el)) == "ЗАКЛЮЧЕНИЕ"
+    )
+    p_3_5 = [_norm_ws(_p_text(el)) for el in body_elems[idx_3_5 + 1 : idx_zakl] if _local_tag(el) == "p"]
+    assert len(p_3_5) == 4, f"Раздел 3.5 должен состоять из 4 отдельных абзацев, найдено {len(p_3_5)}"
+    for item_idx in range(1, 5):
+        assert p_3_5[item_idx - 1].startswith(f"{item_idx}) "), (
+            f"Абзац #{item_idx} раздела 3.5 должен начинаться с '{item_idx}) ', получено: {p_3_5[item_idx - 1][:40]!r}"
+        )
+    assert "−13 млн" in p_3_5[2], "В п. 3 раздела 3.5 должно быть прямо указано падение С1 до −13 млн руб."
+    zakl_p = [_norm_ws(_p_text(el)) for el in body_elems[idx_zakl + 1 : idx_zakl + 5] if _local_tag(el) == "p"]
+    assert any("29,4%" in p and "88,2%" in p and "13,3; 53,1" in p for p in zakl_p), (
+        "Пункт 1 ЗАКЛЮЧЕНИЯ должен содержать recall аварий с 95% ДИ Уилсона"
+    )
 
 
 def _load_pptx_xmls() -> tuple[list[tuple[str, ET.Element]], dict[str, bytes]]:
@@ -1000,6 +1087,21 @@ def _presentation_banned_tokens() -> tuple[tuple[str, ...], tuple[re.Pattern[str
         "125 автоматизированных",
         "Bronevik B2B / МТС",
         "BRONEVIK B2B / МТС",
+        "70–80%",
+        "70-80%",
+        "1 разметчик",
+        "разметка одним автором",
+        "Единственной открытой",
+        "Рисунок 3 — Контур",
+        "Рисунок 4 — Финансовая",
+        "Рисунок 5 — Снимок",
+        "ΔGRI=0 не треб. BE",
+        "независимый",
+        "single_human_out_of_design",
+        "7 070",
+        "100% правовым комплаенсом",
+        "+ слепой hold-out",
+        "отложенный слепой hold-out",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -1010,10 +1112,11 @@ def _presentation_banned_tokens() -> tuple[tuple[str, ...], tuple[re.Pattern[str
 
 
 def _fmt_band_int_ru(band: dict[str, Any], key: str = "npv_3y_mln") -> str:
-    base_v = int(round(float(band["base"][key])))
-    pess_v = int(round(float(band["pessimistic"][key])))
-    opt_v = int(round(float(band["optimistic"][key])))
-    return f"{base_v} [{pess_v}; {opt_v}]"
+    def _int_ru(val: float) -> str:
+        iv = int(round(float(val)))
+        return f"\u2212{abs(iv)}" if iv < 0 else str(iv)
+
+    return f"{_int_ru(band['base'][key])} [{_int_ru(band['pessimistic'][key])}; {_int_ru(band['optimistic'][key])}]"
 
 
 def _presentation_required_metrics_tokens() -> list[str]:
@@ -1110,6 +1213,16 @@ def test_pptx_structure_media_fonts_formula_and_metrics() -> None:
                         f"На слайде {slide_name} обнаружен несистемный/запрещенный шрифт {font_tag} typeface={tf!r}"
                     )
 
+    # 2b. Слайд 2 и Слайд 3: выравнивание hold-out ("отложенный") и отказ от "100% правовым комплаенсом"
+    slide2_txt = _slide_text(slides[1][1])
+    assert "отложенный hold-out" in slide2_txt and "слепой" not in slide2_txt.casefold(), (
+        f"На Слайде 2 .pptx должно быть 'отложенный hold-out' без 'слепой': {slide2_txt!r}"
+    )
+    slide3_txt = _slide_text(slides[2][1])
+    assert "нормативным контуром" in slide3_txt and "100% правовым комплаенсом" not in slide3_txt, (
+        f"На Слайде 3 .pptx должно быть 'нормативным контуром': {slide3_txt!r}"
+    )
+
     # 3. Титульный слайд (Слайд 1) и Слайд 10 (Выводы и источники)
     slide1_txt = _slide_text(slides[0][1])
     for required in (
@@ -1155,6 +1268,8 @@ def test_pptx_structure_media_fonts_formula_and_metrics() -> None:
     assert "повт" in slide5_txt and "ABSA" in slide5_txt and "SLA" in slide5_txt
     for required_s5 in ("GFS", "0,50", "MDP", "hold-out", "cri-v2-frozen", "Н/Д", "1,62 × 10⁻⁶"):
         assert required_s5 in slide5_txt, f"На Слайде 5 .pptx отсутствует элемент: {required_s5!r}"
+    for req5_extra in ("29,4%", "13,3; 53,1", "88,2%", "65,7; 96,7", "5/17", "15/17", "Рисунок 1", "изолированным субагентом", "отложенный", "TF-IDF+LR+метаданные", "1/27", "63/75"):
+        assert req5_extra in slide5_txt, f"На Слайде 5 .pptx отсутствует элемент: {req5_extra!r}"
     sub_runs: list[str] = []
     for r in slide5_root.findall(f".//{{{A_NS}}}r"):
         rpr = r.find(f"{{{A_NS}}}rPr")
@@ -1166,18 +1281,23 @@ def test_pptx_structure_media_fonts_formula_and_metrics() -> None:
             f"На Слайде 5 .pptx отсутствует нижний индекс baseline='-25000' для {expected_sub!r}; найдено {sub_runs}"
         )
 
-    # 5. Слайды 6, 7, 8, 9: специализированные проверки синхронизации
+    # 5. Слайды 4, 6, 7, 8, 9, 10: специализированные проверки синхронизации
+    slide4_txt = _slide_text(slides[3][1])
+    assert "Рисунок 2" in slide4_txt and "GigaChat 3.1" in slide4_txt
+    assert "имитации PMS" in slide4_txt and "синтетических" in slide4_txt
     slide6_txt = _slide_text(slides[5][1])
-    for req6 in ("Qwen 2.5", "Apache 2.0", "GigaChat-20B-A3B", "MIT", "3,5 репл", "2,18", "CPU"):
+    for req6 in ("Qwen 2.5", "Apache 2.0", "GigaChat-3.1-Lightning", "MIT", "3,5 репл", "2,18", "CPU", "Рисунок 4", "имитации PMS", "одной машине"):
         assert req6 in slide6_txt, f"На Слайде 6 .pptx отсутствует элемент: {req6!r}"
 
     slide7_txt = _slide_text(slides[6][1])
-    for req7 in ("спроектирован так, чтобы не обрабатывать биометрические", "1912", "140"):
+    for req7 in ("спроектирован так, чтобы не обрабатывать биометрические", "1912", "140", "Доп. схема", "синтетических кадрах", "без YOLO"):
         assert req7 in slide7_txt, f"На Слайде 7 .pptx отсутствует элемент: {req7!r}"
 
     slide8_txt = _slide_text(slides[7][1])
-    for req8 in ("66,6 FTE", "269", "0,74", "15%", "24,18", "4,32", "4,5 года", "29,5"):
+    for req8 in ("66,6 FTE", "остаток штата 269", "0,74", "15%", "24,18", "4,32", "4,5 года", "29,5", "Рисунок 3", "122,8", "9,8", "10,6", "−13", "NPV > 0 уже при ΔGRI = 0"):
         assert req8 in slide8_txt, f"На Слайде 8 .pptx отсутствует элемент: {req8!r}"
+
+    assert "29,4%" in slide10_txt and "88,2%" in slide10_txt and "CRI v2.1" in slide10_txt and "остаток штата 269" in slide10_txt
 
     slide9_txt = _slide_text(slides[8][1])
     assert "LightGCN" not in slide9_txt
@@ -1233,7 +1353,7 @@ def test_html_presentation_structure_figures_cri_and_metrics() -> None:
     html_cf = html.casefold()
     assert "заключен" in html_cf and "вывод" in html_cf and "источник" in html_cf
 
-    plain_html = _norm_ws(re.sub(r"<[^>]+>", " ", html))
+    plain_html = _norm_ws(html_lib.unescape(re.sub(r"<[^>]+>", " ", html)))
     for req_review in (
         "GFS",
         "MDP",
@@ -1242,7 +1362,7 @@ def test_html_presentation_structure_figures_cri_and_metrics() -> None:
         "1,62 × 10⁻⁶",
         "Qwen 2.5",
         "Apache 2.0",
-        "GigaChat-20B-A3B",
+        "GigaChat-3.1-Lightning",
         "MIT",
         "спроектирован так, чтобы не обрабатывать биометрические",
         "0001202511300001",
@@ -1250,6 +1370,26 @@ def test_html_presentation_structure_figures_cri_and_metrics() -> None:
         "cosmosgroup.ru",
         "15.04.2026",
         "133",
+        "29,4%",
+        "13,3; 53,1",
+        "88,2%",
+        "65,7; 96,7",
+        "Доп. схема",
+        "остаток штата 269",
+        "CRI v2.1",
+        "изолированным субагентом",
+        "9,8",
+        "10,6",
+        "отложенный",
+        "TF-IDF+LR+метаданные",
+        "1/27",
+        "63/75",
+        "синтетических кадрах",
+        "имитации PMS",
+        "NPV > 0 уже при ΔGRI = 0",
+        "одной машине",
+        "нормативным контуром",
+        "отложенный hold-out",
     ):
         assert req_review in plain_html, f"В presentation.html отсутствует обязательный элемент: {req_review!r}"
 
@@ -1382,6 +1522,22 @@ def test_readme_and_svg_assets_valid_and_sync_with_metrics() -> None:
         "спроектирован так, чтобы не обрабатывать биометрические",
         "Read-before-Retry (PI)",
         "133 PYTEST",
+        "29,4%",
+        "13,3; 53,1",
+        "88,2%",
+        "65,7; 96,7",
+        "GigaChat-3.1-Lightning",
+        "Доп. схема",
+        "остаток штата 269",
+        "CRI v2.1",
+        "отложенный",
+        "TF-IDF + LR + метаданные",
+        "1/27",
+        "синтетических кадрах",
+        "имитации PMS",
+        "одной рабочей машине",
+        "7 072",
+        "+8%",
     ):
         assert tok in combined_assets, f"Отсутствует актуальный токен {tok!r} в README/SVG"
 

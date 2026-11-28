@@ -255,6 +255,10 @@ def test_synthetic_holdout_corpus_and_fallback_mode() -> None:
             "general_info",
         }
 
+    res_default = evaluate_holdout_corpus(ho_path, dev_path)
+    assert res_default["annotation_protocol"]["mode"] == "synthetic_blind_out_of_design"
+    assert res_default["models"]["tfidf_logreg"]["model"] == "TF-IDF + LR + метаданные CRI"
+
     res = evaluate_holdout_corpus(ho_path, dev_path, fallback_mode="synthetic_blind_out_of_design")
     assert res["dataset_size"] == 75
     assert res["annotation_protocol"]["mode"] == "synthetic_blind_out_of_design"

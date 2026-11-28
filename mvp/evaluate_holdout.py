@@ -343,7 +343,7 @@ def evaluate_holdout_corpus(
     *,
     annotator_a_path: Path | None = None,
     annotator_b_path: Path | None = None,
-    fallback_mode: str = "single_human_out_of_design",
+    fallback_mode: str = "synthetic_blind_out_of_design",
 ) -> dict[str, Any]:
     """Прогоняет 4 модели на hold-out корпусе, считает Cohen's kappa, ДИ Уилсона и Макнемара."""
     if (annotator_a_path is None) != (annotator_b_path is None):
@@ -433,7 +433,7 @@ def evaluate_holdout_corpus(
     models = {
         "cri_v1": _summarize_model("CRI v1", y_zone, y_em, vip_mask, pred_v1, [z == 3 for z in pred_v1]),
         "keyword_sentiment": _summarize_model("Keyword-Emergency + Sentiment", y_zone, y_em, vip_mask, pred_kw, [z == 3 for z in pred_kw]),
-        "tfidf_logreg": _summarize_model("TF-IDF + LogisticRegression", y_zone, y_em, vip_mask, pred_ml, [z == 3 for z in pred_ml]),
+        "tfidf_logreg": _summarize_model("TF-IDF + LR + метаданные CRI", y_zone, y_em, vip_mask, pred_ml, [z == 3 for z in pred_ml]),
         "cri_v2_frozen": _summarize_model("CRI v2 (frozen)", y_zone, y_em, vip_mask, pred_v2, [z == 3 for z in pred_v2]),
     }
 

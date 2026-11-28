@@ -57,16 +57,24 @@ SLIDE_H = Inches(7.5)
 
 
 def fmt_ru(value: float, decimals: int = 1) -> str:
-    """Форматирует число в русском стандарте с пробелами разрядов и запятой."""
-    return f"{value:,.{decimals}f}".replace(",", " ").replace(".", ",")
+    """Форматирует число в русском стандарте с пробелами разрядов, запятой и минусом U+2212."""
+    if abs(value) < 0.5 * (10.0 ** (-decimals)):
+        value = 0.0
+    return f"{value:,.{decimals}f}".replace(",", " ").replace(".", ",").replace("-", "\u2212")
 
 
 def fmt_band_int_ru(band: dict[str, Any], key: str = "npv_3y_mln") -> str:
-    """Форматирует базовое значение и интервал [Песс.; Опт.] в целых млн ₽."""
-    base_v = int(round(float(band["base"][key])))
-    pess_v = int(round(float(band["pessimistic"][key])))
-    opt_v = int(round(float(band["optimistic"][key])))
-    return f"{base_v} [{pess_v}; {opt_v}]"
+    """Форматирует базовое значение и интервал [Песс.; Опт.] в целых млн ₽ с минусом U+2212."""
+    def _int_ru(val: float) -> str:
+        iv = int(round(float(val)))
+        return f"\u2212{abs(iv)}" if iv < 0 else str(iv)
+
+    return f"{_int_ru(band['base'][key])} [{_int_ru(band['pessimistic'][key])}; {_int_ru(band['optimistic'][key])}]"
+
+
+def fmt_ci_ru(ci: list[float], decimals: int = 1) -> str:
+    """Форматирует 95% ДИ Уилсона в российской локали."""
+    return f"[{fmt_ru(ci[0], decimals)}; {fmt_ru(ci[1], decimals)}]%"
 
 
 def fmt_payback_band_ru(band: dict[str, Any]) -> str:
@@ -418,14 +426,14 @@ def build_slide_2(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
         (
             "01",
             "Проблема HoReCa и постановка задачи",
-            "Дефицит персонала СПиР 25–35%, текучесть 70–80% (замена портье 302 тыс. ₽), уход зарубежных PMS "
+            "Дефицит персонала СПиР 25–35%, текучесть 80% (замена портье 302 тыс. ₽), уход зарубежных PMS "
             "и ужесточение 152-ФЗ / 572-ФЗ / ПП РФ № 1912 / 420-ФЗ.",
             "2 МИН",
         ),
         (
             "02",
             "Психология CJM, формула CRI v2, GFS и MVP-стенд",
-            f"Рамка MDP, формулы CRI(t) v2 и GFS (0,50/0,50), функц. тест ({cjm['dataset_size']} д.) + слепой hold-out "
+            f"Рамка MDP, формулы CRI(t) v2 и GFS (0,50/0,50), функц. тест ({cjm['dataset_size']} д.) + отложенный hold-out "
             f"(N = {ho['dataset_size']}) и прототип FastAPI + Outbox + Guardrails.",
             "3 МИН",
         ),
@@ -508,7 +516,7 @@ def build_slide_3(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
             "01 / КАДРОВЫЙ ДЕФИЦИТ И ВЫГОРАНИЕ",
             "25–35%",
             "дефицит персонала СПиР",
-            f"Текучесть линейных смен достигает 70–80% в год. Прямая стоимость найма и адаптации одного портье — {fmt_ru(labor['replacement_cost_rub'] / 1000.0, 0)} тыс. ₽.",
+            f"Текучесть линейных смен достигает 80% в год. Прямая стоимость найма и адаптации одного портье — {fmt_ru(labor['replacement_cost_rub'] / 1000.0, 0)} тыс. ₽.",
             "Риск для CJM: пиковые очереди на стойке в Фазе 2 (Check-in) снижают удовлетворенность гостя.",
             COLOR_FLAME,
         ),
@@ -554,7 +562,7 @@ def build_slide_3(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
     add_para_text(
         tf_goal,
         "Создать не «чат-бот для галочки», а сквозную систему перехвата сервисных сбоев (CRI v2) и автоматизации рутины "
-        "без эффекта «Double Deviation», с детерминированной интеграцией PMS и 100% правовым комплаенсом.",
+        "без эффекта «Double Deviation», с детерминированной интеграцией PMS и нормативным контуром.",
         11.0,
         space_before_pt=3,
         bold=True,
@@ -601,19 +609,19 @@ def build_slide_4(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
         (
             "02 / REDACTION & KAFKA",
             "Защита ПДн и шина событий",
-            "RedactionGateway маскирует ПДн до LLM (152-ФЗ / РКН № 140); Kafka разделяет потоки CJM и CV.",
+            "RedactionGateway (152-ФЗ / РКН № 140); Kafka разделяет CJM и Edge CV (в MVP на синтетических кадрах).",
             COLOR_BLUE,
         ),
         (
             "03 / ИИ-ЯДРО (ЦОД MWS)",
             f"{gpu['gpu_count']}× L40S N+1 + RAG Qdrant",
-            f"{gpu['servers_count']} сервера ({gpu['active_gpus']} Active + {gpu['standby_gpus']} Standby), Qwen 2.5 (Apache 2.0) / GigaChat, Outlines JSON и изоляция по hotel_id.",
+            f"{gpu['servers_count']} сервера ({gpu['active_gpus']} Active + {gpu['standby_gpus']} Standby), Qwen 2.5 (Apache 2.0) / GigaChat 3.1 (MIT), Outlines JSON и изоляция по hotel_id.",
             COLOR_GREEN,
         ),
         (
             "04 / HOSPITALITY HUB",
             "PMS, F&B и Smart HVAC",
-            "1С:Отель OData v3, Opera FIAS, TravelLine, iiko через Transactional Outbox + KNX/BACnet.",
+            "1С:Отель OData v3, Opera FIAS, TravelLine, iiko через Transactional Outbox (тест на имитации PMS) + KNX.",
             COLOR_GOLD,
         ),
     ]
@@ -673,21 +681,23 @@ def build_slide_5(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
     )
     add_para_text(
         tf_l,
-        f"СЛЕПОЙ HOLD-OUT (N = {ho['dataset_size']}, ТЕГ {ho['frozen_tag']}, κ = Н/Д)",
-        8.8,
-        space_before_pt=7,
+        f"ОТЛОЖЕННЫЙ HOLD-OUT (N = {ho['dataset_size']}, {ho['frozen_tag']}, κ = Н/Д)",
+        8.4,
+        space_before_pt=5,
         bold=True,
         color=COLOR_BLUE,
     )
     add_para_text(
         tf_l,
-        f"Синтетический слепой стресс-тест (1 разметчик, κ = Н/Д):\n"
-        f"• CRI v2 (frozen): {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% зон ({ho_v2['vip_false_escalations']}/{ho_v2['vip_neutral_total']} VIP FP, {ho_v2['confusion_matrix'][0][2]}/24 Зона 1→3 FP)\n"
-        f"• Бейзлайны: CRI v1 {fmt_ru(ho_v1['zone_accuracy_pct'], 1)}%, Keyword+Sent. {fmt_ru(ho_kw['zone_accuracy_pct'], 1)}%, TF-IDF+LR {fmt_ru(ho_lr['zone_accuracy_pct'], 1)}%\n"
-        f"• Макнемар vs TF-IDF+LR: ({mc_lr['discordant_a_only']}, {mc_lr['discordant_b_only']}), p = {format_sci_ru(float(mc_lr['p_value']))} → переход к RuBERT/LLM в Фазе 1.",
-        8.6,
-        space_before_pt=3,
-        line_spacing=1.14,
+        f"50+25 кейсов сгенерированы и размечены изолированным субагентом ИИ (без передачи CRI/dev-100):\n"
+        f"• Recall аварий (n=17): CRI v2 {fmt_ru(ho_v2['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_v2['emergency_recall_wilson_95'])} ({ho_v2['emergency_caught']}/17) "
+        f"vs TF-IDF+LR+метаданные {fmt_ru(ho_lr['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_lr['emergency_recall_wilson_95'])} ({ho_lr['emergency_caught']}/17)\n"
+        f"• Зоны / Зона 2: CRI v2 {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% (Зона 2 = {ho_v2['confusion_matrix'][1][1]}/{sum(ho_v2['confusion_matrix'][1])}, 63/75 → Зона 1 vs конст. 32,0%); "
+        f"{ho_v2['vip_false_escalations']}/{ho_v2['vip_neutral_total']} VIP FP следствие низкого отклика\n"
+        f"• Макнемар vs LR+мет.: ({mc_lr['discordant_a_only']}, {mc_lr['discordant_b_only']}), p = {format_sci_ru(float(mc_lr['p_value']))} (лексика + repeat/wait/vip) → RuBERT/LLM и CRI v2.1.",
+        7.5,
+        space_before_pt=2,
+        line_spacing=1.10,
         color=COLOR_TEXT_MAIN,
     )
 
@@ -697,8 +707,8 @@ def build_slide_5(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
     tf_cap = add_textbox(slide, Inches(5.52), Inches(5.46), Inches(7.04), Inches(0.28))
     add_para_text(
         tf_cap,
-        f"Рисунок 1 — Архитектура Human-in-the-Loop (CRI v2): функц. тест (n={cjm['dataset_size']}) и слепой hold-out (n={ho['dataset_size']})",
-        8.8,
+        f"Рисунок 1 — Архитектура Human-in-the-Loop (CRI v2): функц. тест (n={cjm['dataset_size']}) и отложенный hold-out (n={ho['dataset_size']})",
+        8.6,
         first=True,
         bold=True,
         color=COLOR_TEXT_MUTED,
@@ -767,7 +777,7 @@ def build_slide_6(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
     tf_cap = add_textbox(slide, Inches(0.77), Inches(6.38), Inches(7.31), Inches(0.28))
     add_para_text(
         tf_cap,
-        "Рисунок 5 — Снимок верифицированного прогона прототипа Cosmos Hospitality Hub MVP",
+        "Рисунок 4 — Снимок верифицированного прогона прототипа Cosmos Hospitality Hub MVP",
         8.8,
         first=True,
         bold=True,
@@ -778,28 +788,28 @@ def build_slide_6(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
     # Справа 3 инженерные карточки
     mvp_cards = [
         (
-            "01 / TRANSACTIONAL OUTBOX & SAGA",
-            "1С OData v3 + Opera FIAS PI",
-            f"Read-before-Retry исключает дубли ({odata['duplicate_charges']} за {odata['repeat_clicks']} повтора, FIAS ACK drop={fias['duplicate_charges']}). "
-            f"Pre-Checkout Barrier: {barrier['blocked_status_code']} → {barrier['final_status_code']}.",
+            "01 / TRANSACTIONAL OUTBOX (ИМИТАЦИЯ PMS)",
+            "1С OData v3 + Opera FIAS PI (моки)",
+            f"На имитации PMS: Read-before-Retry даёт {odata['duplicate_charges']} дублей за {odata['repeat_clicks']} повтора (FIAS ACK drop={fias['duplicate_charges']}). "
+            f"Барьер выезда: {barrier['blocked_status_code']} → {barrier['final_status_code']}.",
             COLOR_FLAME,
             Inches(1.40),
             Inches(1.48),
         ),
         (
             "02 / GUARDRAILS & ВЫБОР LLM",
-            f"{gp['passed_cases']}/{gp['total_cases']} (100%) • Qwen 2.5 / GigaChat",
+            f"{gp['passed_cases']}/{gp['total_cases']} (100%) • Qwen 2.5 / GigaChat 3.1",
             f"Pydantic v2 + Inventory Check (стоп-лист {gp['stoplist_blocked']}, аллергены {gp['allergen_conflicts_blocked']}, цены {gp['price_overrides_blocked']}, ПДн {gp['pii_entities_masked']}/{gp['pii_entities_total']}). "
-            "Локально в ЦОД MWS: Qwen 2.5 14B/32B (Apache 2.0) или ai-sage/GigaChat-20B-A3B (MIT) под vLLM+Outlines; смена весов требует ревалидации JSON/FSM.",
+            "Локально: Qwen 2.5 14B/32B (Apache 2.0), GigaChat-3.1-Lightning (10B) / 20B-A3B (MIT); план замен под vLLM+Outlines.",
             COLOR_GREEN,
             Inches(2.98),
             Inches(1.86),
         ),
         (
             "03 / CPU-СКОРИНГ ПРАВИЛ VS LLM",
-            f"CPU правила: p50 = {fmt_ru(cjm['latency_ms']['p50'], 2)} мс, p95 = {fmt_ru(cjm['latency_ms']['p95'], 2)} мс",
-            f"Арифметика/regex без LLM-инференса (Guardrails p95 = {fmt_ru(gp['latency_ms']['p95'], 2)} мс) отдельно от голосового/LLM бюджета (~650–850 мс). "
-            f"Нагрузка: {fmt_ru(gpu['occupied_rooms_daily'], 0)} × 6,0 × {fmt_ru(gpu['turns_per_contact'], 1)} репл. × 0,40 × 30,42 × 1,15 = {fmt_ru(gpu['total_api_calls_per_month'] / 1e6, 2)} млн вызов./мес. (запас 100% номеров при выгодах для 35% adoption).",
+            f"CPU (1 машина): p50={fmt_ru(cjm['latency_ms']['p50'], 2)}, p95={fmt_ru(cjm['latency_ms']['p95'], 2)} мс",
+            f"Арифметика/regex на одной машине (Guardrails p95 = {fmt_ru(gp['latency_ms']['p95'], 2)} мс) отдельно от LLM (~650–850 мс). "
+            f"Нагрузка: {fmt_ru(gpu['occupied_rooms_daily'], 0)} × 6,0 × {fmt_ru(gpu['turns_per_contact'], 1)} репл. × 0,40 × 30,42 × 1,15 = {fmt_ru(gpu['total_api_calls_per_month'] / 1e6, 2)} млн/мес. (запас на 100% ном.).",
             COLOR_BLUE,
             Inches(4.94),
             Inches(1.82),
@@ -833,8 +843,8 @@ def build_slide_7(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
     tf_cap = add_textbox(slide, Inches(0.80), Inches(4.22), Inches(11.733), Inches(0.25))
     add_para_text(
         tf_cap,
-        "Рисунок 3 — Контур небиометрической видеоаналитики Zero-Biometric Edge CV и разграничение контуров по ПП РФ № 1912",
-        9.0,
+        "Доп. схема (репозиторий) — Контур небиометрической видеоаналитики Zero-Biometric Edge CV и разграничение контуров по ПП РФ № 1912",
+        8.6,
         first=True,
         bold=True,
         color=COLOR_TEXT_MUTED,
@@ -846,8 +856,8 @@ def build_slide_7(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
         (
             "01 / EDGE CV В RAM /DEV/SHM (572-ФЗ)",
             f"TTL < {int(cv['max_frame_lifetime_threshold_ms'])} мс • {cv['disk_bytes_written']} байт на диске",
-            f"Спроектирован так, чтобы не обрабатывать биометрические ПДн в смысле 572-ФЗ: max = {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс "
-            f"(avg {fmt_ru(cv['avg_frame_lifetime_ms'], 2)} мс), {cv['biometric_vectors_stored']} биовекторов, закон Литтла ({cv['exact_matches_0_to_15']}/{cv['total_calibration_frames']}).",
+            f"Спроектирован так, чтобы не обрабатывать биометрические ПДн (572-ФЗ). На синтетических кадрах в MVP (вычитание фона, без YOLO; измерено на одной машине): "
+            f"max = {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс, 0 биовекторов, калибровка {cv['exact_matches_0_to_15']}/{cv['total_calibration_frames']}.",
             COLOR_GREEN,
         ),
         (
@@ -884,15 +894,17 @@ def build_slide_8(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
     lab = fin["drivers"]["labor_and_turnover"]
     gpu = fin["gpu_tokenomics"]
     partners_data = fin["partner_synergy"]
+    sens_pd = fin["sensitivity"]["p_detect"]
+    sens_comm = fin["sensitivity"]["commercial_stress"]["ota_012_anc_050_zero_gri"]
 
     slide = prs.slides.add_slide(blank_layout)
     add_rect(slide, 0, 0, SLIDE_W, SLIDE_H, COLOR_CANVAS)
     add_header(
         slide,
-        f"Эконометрика (Anderson) • {fin['accounting_standard']} • adoption {int(params['guest_adoption_rate']*100)}%, k_RU = {fmt_ru(params['k_ru'], 1)}, WACC = {int(params['discount_rate'] * 100)}%",
+        f"Эконометрика (Anderson) • {fin['accounting_standard']} • adoption {int(params['guest_adoption_rate']*100)}%, p_detect = 0,50 (цель Фазы 1), WACC = {int(params['discount_rate'] * 100)}%",
         "Финансовая модель и",
         "Smart HVAC.",
-        f"ΔGRI +{fmt_ru(rep['delta_gri_pp'], 2)} п.п. • {fmt_ru(lab['fte_saved'], 1)} FTE ({int(round(lab['remaining_headcount']))} чел.) • −{int(round(params['overlap_haircut']*100))}% overlap_haircut • HVAC: ~{fmt_ru(hvac['net_savings_mln'], 1)} млн/г., ~{fmt_ru(hvac['payback_years'], 1)} года.",
+        f"ΔGRI +{fmt_ru(rep['delta_gri_pp'], 2)} п.п. • {fmt_ru(lab['fte_saved'], 1)} FTE (остаток штата {int(round(lab['remaining_headcount']))} чел.) • −{int(round(params['overlap_haircut']*100))}% overlap_haircut • HVAC: ~{fmt_ru(hvac['net_savings_mln'], 1)} млн/г., ~{fmt_ru(hvac['payback_years'], 1)} года.",
     )
     add_footer(slide, 8)
 
@@ -902,7 +914,7 @@ def build_slide_8(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
     tf_cap = add_textbox(slide, Inches(0.80), Inches(4.26), Inches(11.733), Inches(0.24))
     add_para_text(
         tf_cap,
-        "Рисунок 4 — Финансовая динамика пофазного внедрения (36 мес.) и структура прироста EBITDA Cosmos HG",
+        "Рисунок 3 — Финансовая динамика пофазного внедрения (36 мес.) и структура прироста EBITDA Cosmos HG",
         9.0,
         first=True,
         bold=True,
@@ -917,15 +929,17 @@ def build_slide_8(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
             f"Net CF: +{fmt_ru(s1['net_cf_runrate_mln'], 2)} млн ₽/год",
             f"CAPEX: {fmt_ru(s1['capex_mln'], 2)} млн • OPEX: {fmt_ru(s1['opex_mln'], 2)} млн ({fmt_ru(gpu['cloud_annual_mln'], 2)} + {fmt_ru(s1['opex_breakdown_mln']['platform_support_24_7'], 2)})\n"
             f"Окупаемость: {fmt_ru(s1['payback_calendar_months'], 1)} {fmt_payback_band_ru(s1['assumption_band'])} мес. • IRR: {fmt_ru(s1['irr_annual_pct'], 1)}% {fmt_irr_band_ru(s1['assumption_band'])}\n"
-            f"NPV: {fmt_band_int_ru(s1['assumption_band'])} млн ₽ (база {fmt_ru(s1['npv_3y_mln'], 1)}) • NPV > 0 при ΔGRI = 0",
+            f"NPV: {fmt_band_int_ru(s1['assumption_band'])} млн (база {fmt_ru(s1['npv_3y_mln'], 1)}; NPV > 0 уже при ΔGRI = 0)\n"
+            f"p_detect=0,25: +{fmt_ru(sens_pd['s1']['0.25']['npv_3y_mln'], 1)} • Стресс ОТА/допр.: +{fmt_ru(sens_comm['s1']['npv_3y_mln'], 1)} (песс. −13)",
             COLOR_BLUE,
         ),
         (
             f"СЦЕНАРИЙ 2 • ЯДРО + КИОСКИ + HVAC ({fmt_ru(hvac['eligible_rooms'], 0)} Н.)",
             f"Net CF: +{fmt_ru(s2['net_cf_runrate_mln'], 2)} млн ₽/год",
-            f"CAPEX: {fmt_ru(s2['capex_mln'], 2)} млн • OPEX: {fmt_ru(s2['opex_mln'], 2)} млн ₽/год\n"
+            f"CAPEX: {fmt_ru(s2['capex_mln'], 2)} млн • OPEX: {fmt_ru(s2['opex_mln'], 2)} млн ₽/год • −{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂\n"
             f"Окупаемость: {fmt_ru(s2['payback_calendar_months'], 1)} {fmt_payback_band_ru(s2['assumption_band'])} мес. • IRR: {fmt_ru(s2['irr_annual_pct'], 1)}% {fmt_irr_band_ru(s2['assumption_band'])}\n"
-            f"NPV: {fmt_band_int_ru(s2['assumption_band'])} млн ₽ (база {fmt_ru(s2['npv_3y_mln'], 1)}) • HVAC как расширение ядра (−{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂)",
+            f"NPV: {fmt_band_int_ru(s2['assumption_band'])} млн (база {fmt_ru(s2['npv_3y_mln'], 1)})\n"
+            f"p_detect=0,25: +{fmt_ru(sens_pd['s2']['0.25']['npv_3y_mln'], 1)} (k_RU 9,7) • Комб. стресс: {fmt_ru(sens_comm['s2']['npv_3y_mln'], 1)}",
             COLOR_GOLD,
         ),
         (
@@ -933,17 +947,18 @@ def build_slide_8(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
             f"Net CF: +{fmt_ru(s3['net_cf_runrate_mln'], 2)} млн ₽/год",
             f"CAPEX: {fmt_ru(s3['capex_mln'], 2)} млн • OPEX: {fmt_ru(s3['opex_mln'], 2)} млн (12× L40S −{fmt_ru(gpu['annual_opex_savings_mln'], 2)} млн)\n"
             f"Окупаемость: {fmt_ru(s3['payback_calendar_months'], 1)} {fmt_payback_band_ru(s3['assumption_band'])} мес. • IRR: {fmt_ru(s3['irr_annual_pct'], 1)}% {fmt_irr_band_ru(s3['assumption_band'])}\n"
-            f"NPV: {fmt_band_int_ru(s3['assumption_band'])} млн ₽ (база {fmt_ru(s3['npv_3y_mln'], 1)}) • GMV {fmt_ru(s3['partner_ecosystem_gmv_mln'], 1)} млн (+{fmt_ru(partners_data['partner_ebitda_mln'], 1)} млн EBITDA)",
+            f"NPV: {fmt_band_int_ru(s3['assumption_band'])} млн (база {fmt_ru(s3['npv_3y_mln'], 1)}) • GMV {fmt_ru(s3['partner_ecosystem_gmv_mln'], 1)} млн\n"
+            f"p_detect=0,25: +{fmt_ru(sens_pd['s3']['0.25']['npv_3y_mln'], 1)} • Комб. стресс: {fmt_ru(sens_comm['s3']['npv_3y_mln'], 1)} → старт с С1",
             COLOR_FLAME,
         ),
     ]
     for idx, (badge, headline, body, col) in enumerate(scenarios_cards):
         x = Inches(0.65) + idx * Inches(4.10)
         add_card(slide, x, Inches(4.70), Inches(3.83), Inches(2.10), accent_top=col)
-        tf = add_textbox(slide, x + Inches(0.16), Inches(4.82), Inches(3.51), Inches(1.90))
-        add_para_text(tf, badge, 7.9, first=True, bold=True, color=col)
-        add_para_text(tf, headline, 11.4, space_before_pt=2, bold=True)
-        add_para_text(tf, body, 8.3, space_before_pt=5, line_spacing=1.18, color=COLOR_TEXT_MUTED)
+        tf = add_textbox(slide, x + Inches(0.16), Inches(4.80), Inches(3.51), Inches(1.94))
+        add_para_text(tf, badge, 7.8, first=True, bold=True, color=col)
+        add_para_text(tf, headline, 11.0, space_before_pt=2, bold=True)
+        add_para_text(tf, body, 7.7, space_before_pt=4, line_spacing=1.13, color=COLOR_TEXT_MUTED)
 
 
 def build_slide_9(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> None:
@@ -1072,30 +1087,32 @@ def build_slide_10(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> N
 
     conclusions = [
         (
-            f"1. MDP, CRI(t) v2 и GFS: CJM формализован в MDP (π_CRI) и GFS (0,50·max + 0,50·mean). Функц. тест ({cjm['dataset_size']} д.): "
-            f"{fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}% → {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%, {cjm['emergency_caught_v2']}/{cjm['emergency_count']} аварий, CPU p50 = {fmt_ru(cjm['latency_ms']['p50'], 2)} мс; "
-            f"hold-out (N={ho['dataset_size']}, {ho['frozen_tag']}, κ=Н/Д): 0/10 VIP FP, {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% vs {fmt_ru(ho_lr['zone_accuracy_pct'], 1)}% LR (p = {format_sci_ru(float(mc_lr['p_value']))}) → RuBERT/LLM в Фазе 1."
+            f"1. MDP, CRI(t) v2 и GFS: функц. тест ({cjm['dataset_size']} д.): {fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}% → {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}%, "
+            f"{cjm['emergency_caught_v2']}/{cjm['emergency_count']} аварий (CPU p50 = {fmt_ru(cjm['latency_ms']['p50'], 2)} мс на 1 машине); "
+            f"отложенный hold-out (N={ho['dataset_size']}, {ho['frozen_tag']}, κ=Н/Д): recall {fmt_ru(ho_v2['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_v2['emergency_recall_wilson_95'])} ({ho_v2['emergency_caught']}/17) "
+            f"vs {fmt_ru(ho_lr['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_lr['emergency_recall_wilson_95'])} ({ho_lr['emergency_caught']}/17) у TF-IDF+LR+метаданные "
+            f"(зоны {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% vs {fmt_ru(ho_lr['zone_accuracy_pct'], 1)}%, Зона 2: 1/27); 0/10 VIP FP следствие низкого отклика → RuBERT/LLM и CRI v2.1."
         ),
         (
-            f"2. Отказоустойчивая архитектура и LLM: двухуровневый контур (Qwen 2.5 14B/32B Apache 2.0 / GigaChat-20B-A3B MIT под vLLM+Outlines), "
-            f"Transactional Outbox (1С OData v3 / Opera FIAS PI: 0 дублей, барьер 409 → 200) и {gp['passed_cases']}/{gp['total_cases']} Guardrails."
+            f"2. Отказоустойчивая архитектура и LLM: двухуровневый контур (Qwen 2.5 14B/32B Apache 2.0 / GigaChat-3.1-Lightning и 20B-A3B MIT под vLLM+Outlines), "
+            f"Outbox (0 дублей на имитации PMS 1С OData v3 / Opera FIAS PI, 409 → 200) и {gp['passed_cases']}/{gp['total_cases']} Guardrails."
         ),
         (
             f"3. Правовой комплаенс РФ: 152/323-ФЗ, Приказ РКН № 140 ({gp['pii_entities_masked']}/{gp['pii_entities_total']} ПДн, МЕДСИ, RoomSessionFlush), "
-            f"ПП РФ № 1912 на киоске; Edge CV в RAM /dev/shm спроектирован так, чтобы не обрабатывать биометрические ПДн в смысле 572-ФЗ (0 Б, max {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс < {int(cv['max_frame_lifetime_threshold_ms'])} мс)."
+            f"ПП РФ № 1912 на киоске; Edge CV (на синтетических кадрах в RAM, без YOLO, 1 машина): 0 Б, max {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс < {int(cv['max_frame_lifetime_threshold_ms'])} мс."
         ),
         (
             f"4. Расширения ядра: Smart HVAC на {fmt_ru(hvac['eligible_rooms'], 0)} пригодных н. (чистая экономия ~{fmt_ru(hvac['net_savings_mln'], 1)} млн ₽/год, "
             f"окуп. ~{fmt_ru(hvac['payback_years'], 1)} года, −{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂/год) и брокер Cosmos Club 2.0 (партнерский GMV {fmt_ru(s3['partner_ecosystem_gmv_mln'], 1)} млн ₽/год)."
         ),
         (
-            f"5. Экономика USALI 12th и методика SCM: при adoption 35%, −15% haircut, {fmt_ru(lab['fte_saved'], 1)} FTE ({int(round(lab['remaining_headcount']))} чел.): "
+            f"5. Экономика USALI 12th и методика SCM: при adoption 35%, −15% haircut, {fmt_ru(lab['fte_saved'], 1)} FTE (остаток штата {int(round(lab['remaining_headcount']))} чел.): "
             f"NPV за 36 мес. — {fmt_band_int_ru(s1['assumption_band'])} млн (С1), {fmt_band_int_ru(s2['assumption_band'])} млн (С2) и {fmt_band_int_ru(s3['assumption_band'])} млн ₽ (С3); "
-            "методика будущего пилота — синтетический контроль (SCM)."
+            "при стрессе (ОТА 0,12, допр. ×0,50, ΔGRI=0) С1 сохраняет +10,6 млн (старт с С1); пилот по методике SCM."
         ),
     ]
     for item in conclusions:
-        add_para_text(tf_concl, item, 8.8, space_before_pt=6, line_spacing=1.16, color=COLOR_TEXT_MAIN)
+        add_para_text(tf_concl, item, 8.4, space_before_pt=5, line_spacing=1.13, color=COLOR_TEXT_MAIN)
 
     # Правая колонка: Апробация, ссылки и Ключевые источники
     add_card(slide, Inches(8.20), Inches(1.40), Inches(4.483), Inches(2.04), fill_color=COLOR_CARD_DARK, border_color=COLOR_CARD_DARK)

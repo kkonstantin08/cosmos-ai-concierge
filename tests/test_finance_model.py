@@ -31,13 +31,13 @@ def test_cosmos_2025_baseline_and_derived_metrics() -> None:
     assert base["rooms"] == 11_000
     assert base["occupancy"] == pytest.approx(0.674)
     assert base["revpar_rub"] == pytest.approx(4_765.0)
-    assert base["adr_rub"] == pytest.approx(7_070.0)
+    assert base["adr_rub"] == pytest.approx(7_072.0)
     assert base["revenue_total_mln"] == pytest.approx(20_900.0)
     assert base["oibda_mln"] == pytest.approx(7_300.0)
     assert base["available_room_nights"] == 11_000 * 365
     assert base["occupied_room_nights"] == pytest.approx(4_015_000 * 0.674)
     assert base["occupied_rooms_daily"] == pytest.approx(7_414.0)
-    expected_room_rev_mln = (11_000 * 365 * 0.674) * 7_070.0 / 1_000_000.0
+    expected_room_rev_mln = (11_000 * 365 * 0.674) * 7_072.0 / 1_000_000.0
     assert base["base_room_revenue_mln"] == pytest.approx(expected_room_rev_mln)
 
 
@@ -129,10 +129,10 @@ def test_ota_ancillary_and_labor_drivers_derived_from_base_inputs() -> None:
     expected_ota_shift = 0.35 * 0.24
     assert ota["shift_rate"] == pytest.approx(expected_ota_shift)
     assert ota["net_comm_rate"] == pytest.approx(0.135)
-    assert ota["savings_per_night_rub"] == pytest.approx(7_070.0 * 0.135)
+    assert ota["savings_per_night_rub"] == pytest.approx(7_072.0 * 0.135)
     assert ota["shifted_nights"] == pytest.approx(nights * 0.40 * expected_ota_shift)
     assert ota["ota_ebitda_mln"] == pytest.approx(
-        nights * 0.40 * expected_ota_shift * 7_070.0 * 0.135 / 1_000_000.0
+        nights * 0.40 * expected_ota_shift * 7_072.0 * 0.135 / 1_000_000.0
     )
 
     anc = drivers["ancillary_upsell"]
@@ -211,11 +211,17 @@ def test_hvac_payback_cloud_opex_and_breakeven() -> None:
 
     be = compute_breakeven_delta_gri()
     assert be["scenarios"]["s1"]["breakeven_delta_gri_pp"] == pytest.approx(0.0)
+    assert be["scenarios"]["s1"]["already_profitable_at_zero"] is True
     assert be["scenarios"]["s1"]["npv_at_zero_delta_gri_mln"] > 0.0
     assert be["scenarios"]["s2"]["breakeven_delta_gri_pp"] > 0.0
     assert be["scenarios"]["s2"]["npv_at_zero_delta_gri_mln"] < 0.0
     assert be["stress_cases"]["pessimistic_band"]["scenarios"]["s1"]["breakeven_delta_gri_pp"] > 0.0
     assert be["stress_cases"]["zero_labor_low_comm"]["scenarios"]["s1"]["breakeven_delta_gri_pp"] > 0.0
+    assert be["stress_cases"]["base_zero_labor"]["scenarios"]["s1"]["already_profitable_at_zero"] is True
+    assert be["stress_cases"]["base_zero_labor"]["scenarios"]["s1"]["breakeven_delta_gri_pp"] == pytest.approx(0.0)
+    assert be["stress_cases"]["base_zero_labor"]["scenarios"]["s1"]["npv_at_zero_delta_gri_mln"] == pytest.approx(
+        38.70, abs=0.15
+    )
 
 
 def test_smart_hvac_restricted_to_6500_eligible_rooms_and_proportional() -> None:
@@ -399,6 +405,37 @@ def test_sensitivity_matrix_monotonicity_and_expanded_grids() -> None:
         > lag["s1"]["4"]["npv_3y_mln"]
     )
 
+    # p_detect, OTA conversion, ancillary upsell, and combined commercial stress
+    pd_sens = sens["p_detect"]
+    assert pd_sens["p_detect_values"] == [0.25, 0.50, 0.60]
+    assert pd_sens["s1"]["0.25"]["delta_gri_pp"] == pytest.approx(
+        0.15 * 0.35 * 0.25 * 0.60 * (82.0 - 35.0)
+    )
+    assert pd_sens["s2"]["0.25"]["npv_3y_mln"] == pytest.approx(9.75, abs=0.2)
+    assert pd_sens["s1"]["0.25"]["npv_3y_mln"] < pd_sens["s1"]["0.50"]["npv_3y_mln"]
+
+    ota_sens = sens["ota_conversion"]
+    assert ota_sens["ota_conversion_values"] == [0.00, 0.12, 0.24]
+    assert ota_sens["s1"]["0.00"]["npv_3y_mln"] < ota_sens["s1"]["0.12"]["npv_3y_mln"] < ota_sens["s1"]["0.24"]["npv_3y_mln"]
+    assert ota_sens["s2"]["0.00"]["npv_3y_mln"] < 0.0
+
+    anc_sens = sens["k_ancillary"]
+    assert anc_sens["k_ancillary_values"] == [0.00, 0.50, 1.00]
+    assert anc_sens["s1"]["0.00"]["npv_3y_mln"] < anc_sens["s1"]["0.50"]["npv_3y_mln"] < anc_sens["s1"]["1.00"]["npv_3y_mln"]
+    assert anc_sens["s2"]["0.50"]["npv_3y_mln"] < 0.0
+
+    comm_stress = sens["commercial_stress"]
+    assert comm_stress["ota_012_anc_050_zero_gri"]["s1"]["npv_3y_mln"] == pytest.approx(10.6, abs=0.2)
+    assert comm_stress["ota_012_anc_050_zero_gri"]["s2"]["npv_3y_mln"] < -100.0
+    assert comm_stress["ota_012_anc_050_zero_gri"]["s3"]["npv_3y_mln"] < -50.0
+    assert comm_stress["base_k_labor_zero_zero_gri"]["s1"]["npv_3y_mln"] == pytest.approx(38.7, abs=0.2)
+
+    # Parameterized compute_drivers for OTA & ancillary
+    d_zero = compute_drivers(ota_repeat_direct_conversion=0.0, k_ancillary=0.0)
+    assert d_zero["ota_channel_shift"]["ota_ebitda_mln"] == pytest.approx(0.0)
+    assert d_zero["ancillary_upsell"]["ancillary_s1_mln"] == pytest.approx(0.0)
+    assert d_zero["ancillary_upsell"]["ancillary_s2_mln"] == pytest.approx(0.0)
+
 
 def test_validation_rejects_invalid_inputs_and_is_json_serializable() -> None:
     """Verify strict validation of booleans, non-finite floats, ranges, and JSON round-trip."""
@@ -414,6 +451,10 @@ def test_validation_rejects_invalid_inputs_and_is_json_serializable() -> None:
         derive_delta_gri(alpha_ai=1.5)
     with pytest.raises(ValueError):
         compute_drivers(k_labor=1.2)
+    with pytest.raises(ValueError):
+        compute_drivers(ota_repeat_direct_conversion=-0.05)
+    with pytest.raises(ValueError):
+        compute_drivers(k_ancillary=-0.1)
     with pytest.raises(ValueError):
         compute_hvac_model(eligible_rooms=True)  # type: ignore[arg-type]
     with pytest.raises(ValueError):

@@ -29,10 +29,10 @@ from typing import Any
 # ---------------------------------------------------------------------------
 
 COSMOS_HOTELS: int = 44
-COSMOS_ROOMS: int = 11_000
-COSMOS_OCCUPANCY: float = 0.674
-COSMOS_REVPAR_RUB: float = 4_765.0
-COSMOS_ADR_RUB: float = 7_070.0
+COSMOS_ROOMS: int = 11_000  # Year-end 2025 room stock (>11,000 rooms; ~10% YoY expansion)
+COSMOS_OCCUPANCY: float = 0.674  # Reported 2025 occupancy (+2 p.p. YoY per 15.04.2026 release)
+COSMOS_REVPAR_RUB: float = 4_765.0  # Reported 2025 RevPAR (+11% YoY vs 4,297 RUB in 2024 per Cosmos HG release)
+COSMOS_ADR_RUB: float = 7_072.0  # Reported 2025 ADR (+8% YoY vs 6,549 RUB in 2024 per Cosmos HG release)
 COSMOS_REVENUE_TOTAL_MLN: float = 20_900.0
 COSMOS_OIBDA_MLN: float = 7_300.0
 DAYS_PER_YEAR: int = 365
@@ -701,6 +701,8 @@ def compute_drivers(
     overlap_haircut: float = OVERLAP_HAIRCUT_DEFAULT,
     delta_gri_override: float | None = None,
     haircut_include_labor: bool = False,
+    ota_repeat_direct_conversion: float = OTA_REPEAT_DIRECT_CONVERSION,
+    k_ancillary: float = 1.0,
 ) -> dict[str, Any]:
     """Compute all operational, econometric, ESG, and GPU drivers from unified assumptions."""
     k_ru_val = _require_finite_float(k_ru, "k_ru", min_value=0.0, max_value=2.0)
@@ -717,6 +719,10 @@ def compute_drivers(
         overlap_haircut, "overlap_haircut", min_value=0.0, max_value=1.0
     )
     haircut_labor_flag = _require_bool(haircut_include_labor, "haircut_include_labor")
+    ota_conv_val = _require_finite_float(
+        ota_repeat_direct_conversion, "ota_repeat_direct_conversion", min_value=0.0, max_value=1.0
+    )
+    k_anc_val = _require_finite_float(k_ancillary, "k_ancillary", min_value=0.0, max_value=2.0)
 
     base = get_cosmos_2025_base()
     occupied_nights = float(base["occupied_room_nights"])
@@ -774,14 +780,14 @@ def compute_drivers(
     net_comm_rate = OTA_GROSS_COMMISSION - ACQUIRING_COST_RATE - LOYALTY_COST_RATE
     savings_per_night_rub = COSMOS_ADR_RUB * net_comm_rate
     ota_nights = occupied_nights * OTA_CHANNEL_SHARE
-    ota_shift_rate = adoption_val * OTA_REPEAT_DIRECT_CONVERSION
+    ota_shift_rate = adoption_val * ota_conv_val
     shifted_nights = ota_nights * ota_shift_rate
     ota_ebitda_mln = shifted_nights * savings_per_night_rub / 1_000_000.0
 
     ota_channel_shift = {
         "ota_share": OTA_CHANNEL_SHARE,
         "guest_adoption_rate": adoption_val,
-        "repeat_direct_conversion": OTA_REPEAT_DIRECT_CONVERSION,
+        "repeat_direct_conversion": ota_conv_val,
         "shift_rate": ota_shift_rate,
         "ota_commission": OTA_GROSS_COMMISSION,
         "acquiring_cost": ACQUIRING_COST_RATE,
@@ -794,7 +800,7 @@ def compute_drivers(
         "ota_ebitda_mln": ota_ebitda_mln,
     }
 
-    # 3. Ancillary upsell (coupled to adoption and capped alpha_AI)
+    # 3. Ancillary upsell (coupled to adoption, capped alpha_AI, and k_ancillary)
     alpha_cap = min(1.0, alpha_val / ALPHA_AI_REF)
     s1_penetration = adoption_val
     s2_penetration = min(
@@ -807,6 +813,7 @@ def compute_drivers(
         * ANCILLARY_S1_UPLIFT_RUB
         * ANCILLARY_S1_GOP_MARGIN
         * alpha_cap
+        * k_anc_val
         / 1_000_000.0
     )
     ancillary_s2_mln = (
@@ -815,20 +822,22 @@ def compute_drivers(
         * ANCILLARY_S2_UPLIFT_RUB
         * ANCILLARY_S2_GOP_MARGIN
         * alpha_cap
+        * k_anc_val
         / 1_000_000.0
     )
     ancillary_upsell = {
         "alpha_scale": alpha_cap,
+        "k_ancillary": k_anc_val,
         "s1": {
             "penetration": s1_penetration,
-            "uplift_rub": ANCILLARY_S1_UPLIFT_RUB,
+            "uplift_rub": ANCILLARY_S1_UPLIFT_RUB * k_anc_val,
             "gop_margin": ANCILLARY_S1_GOP_MARGIN,
             "alpha_scale": alpha_cap,
             "ebitda_mln": ancillary_s1_mln,
         },
         "s2_s3": {
             "penetration": s2_penetration,
-            "uplift_rub": ANCILLARY_S2_UPLIFT_RUB,
+            "uplift_rub": ANCILLARY_S2_UPLIFT_RUB * k_anc_val,
             "gop_margin": ANCILLARY_S2_GOP_MARGIN,
             "alpha_scale": alpha_cap,
             "ebitda_mln": ancillary_s2_mln,
@@ -911,6 +920,8 @@ def compute_drivers(
             "overlap_haircut": haircut_val,
             "haircut_include_labor": haircut_labor_flag,
             "delta_gri_override": delta_gri_override,
+            "ota_repeat_direct_conversion": ota_conv_val,
+            "k_ancillary": k_anc_val,
         },
         "reputation_anderson": reputation_anderson,
         "ota_channel_shift": ota_channel_shift,
@@ -1514,12 +1525,25 @@ def compute_breakeven_delta_gri(
         stabilization_lag_months=lag_val,
         max_delta_gri_pp=max_pp_val,
     )
+    stress_base_zero_labor = _solve_breakeven_for_profile(
+        phases=phases,
+        k_ru=k_ru_val,
+        discount_rate=r_val,
+        guest_adoption_rate=adoption_val,
+        alpha_ai=alpha_val,
+        k_labor=0.0,
+        overlap_haircut=haircut_val,
+        haircut_include_labor=haircut_labor_flag,
+        stabilization_lag_months=lag_val,
+        max_delta_gri_pp=max_pp_val,
+    )
 
     return {
         **base_be,
         "stress_cases": {
             "pessimistic_band": stress_pessimistic,
             "zero_labor_low_comm": stress_zero_labor,
+            "base_zero_labor": stress_base_zero_labor,
         },
     }
 
@@ -1532,6 +1556,9 @@ def compute_sensitivity(
     k_labor_values: tuple[float, ...] = (0.25, 0.50, 1.00),
     haircut_values: tuple[float, ...] = (0.10, 0.15, 0.25),
     stabilization_lag_values: tuple[int, ...] = (1, 2, 4),
+    p_detect_values: tuple[float, ...] = (0.25, 0.50, 0.60),
+    ota_conversion_values: tuple[float, ...] = (0.00, 0.12, 0.24),
+    k_ancillary_values: tuple[float, ...] = (0.00, 0.50, 1.00),
 ) -> dict[str, Any]:
     """Build baseline k_ru x discount_rate matrix plus multi-dimensional stress grids."""
     k_vals = [
@@ -1561,6 +1588,18 @@ def compute_sensitivity(
     lag_vals = [
         _require_non_bool_int(lag, f"stabilization_lag_values[{i}]", min_value=0, max_value=12)
         for i, lag in enumerate(stabilization_lag_values)
+    ]
+    pd_vals = [
+        _require_finite_float(pd, f"p_detect_values[{i}]", min_value=0.0, max_value=1.0)
+        for i, pd in enumerate(p_detect_values)
+    ]
+    ota_vals = [
+        _require_finite_float(oc, f"ota_conversion_values[{i}]", min_value=0.0, max_value=1.0)
+        for i, oc in enumerate(ota_conversion_values)
+    ]
+    anc_vals = [
+        _require_finite_float(ka, f"k_ancillary_values[{i}]", min_value=0.0, max_value=2.0)
+        for i, ka in enumerate(k_ancillary_values)
     ]
 
     phases = get_roadmap_phases()
@@ -1679,6 +1718,75 @@ def compute_sensitivity(
         for scen_id in ("s1", "s2", "s3"):
             lag_grid[scen_id][lag_key] = _scenario_summary_entry(scenarios[scen_id])
 
+    # 6. Detection recall sensitivity (p_detect = 0.25 measured rules vs 0.50 Phase-1 target vs 0.60)
+    pd_grid: dict[str, dict[str, dict[str, Any]]] = {"s1": {}, "s2": {}, "s3": {}}
+    for pd_val in pd_vals:
+        pd_key = f"{pd_val:.2f}"
+        drivers = compute_drivers(p_detect=pd_val)
+        delta_gri_val = float(drivers["reputation_anderson"]["delta_gri_pp"])
+        scenarios = _build_all_scenarios(
+            phases=phases,
+            drivers=drivers,
+            discount_rate=DEFAULT_DISCOUNT_RATE,
+        )
+        for scen_id in ("s1", "s2", "s3"):
+            pd_grid[scen_id][pd_key] = {
+                "delta_gri_pp": delta_gri_val,
+                **_scenario_summary_entry(scenarios[scen_id]),
+            }
+
+    # 7. Largest commercial channel stress: OTA repeat direct conversion (0.00 / 0.12 / 0.24)
+    ota_grid: dict[str, dict[str, dict[str, Any]]] = {"s1": {}, "s2": {}, "s3": {}}
+    for ota_val in ota_vals:
+        ota_key = f"{ota_val:.2f}"
+        drivers = compute_drivers(ota_repeat_direct_conversion=ota_val)
+        scenarios = _build_all_scenarios(
+            phases=phases,
+            drivers=drivers,
+            discount_rate=DEFAULT_DISCOUNT_RATE,
+        )
+        for scen_id in ("s1", "s2", "s3"):
+            ota_grid[scen_id][ota_key] = _scenario_summary_entry(scenarios[scen_id])
+
+    # 8. Largest commercial channel stress: Ancillary upsell multiplier (0.00 / 0.50 / 1.00)
+    anc_grid: dict[str, dict[str, dict[str, Any]]] = {"s1": {}, "s2": {}, "s3": {}}
+    for anc_val in anc_vals:
+        anc_key = f"{anc_val:.2f}"
+        drivers = compute_drivers(k_ancillary=anc_val)
+        scenarios = _build_all_scenarios(
+            phases=phases,
+            drivers=drivers,
+            discount_rate=DEFAULT_DISCOUNT_RATE,
+        )
+        for scen_id in ("s1", "s2", "s3"):
+            anc_grid[scen_id][anc_key] = _scenario_summary_entry(scenarios[scen_id])
+
+    # 9. Combined commercial & zero-labor stress slices for Table 7 & narrative
+    combined_specs: tuple[tuple[str, dict[str, Any]], ...] = (
+        ("ota_012_anc_050_base_gri", {"ota_repeat_direct_conversion": 0.12, "k_ancillary": 0.50}),
+        (
+            "ota_012_anc_050_zero_gri",
+            {"ota_repeat_direct_conversion": 0.12, "k_ancillary": 0.50, "delta_gri_override": 0.0},
+        ),
+        (
+            "ota_000_anc_000_zero_gri",
+            {"ota_repeat_direct_conversion": 0.0, "k_ancillary": 0.0, "delta_gri_override": 0.0},
+        ),
+        ("base_k_labor_zero_zero_gri", {"k_labor": 0.0, "delta_gri_override": 0.0}),
+    )
+    commercial_stress: dict[str, dict[str, dict[str, Any]]] = {}
+    for label, kwargs in combined_specs:
+        drivers = compute_drivers(**kwargs)
+        scenarios = _build_all_scenarios(
+            phases=phases,
+            drivers=drivers,
+            discount_rate=DEFAULT_DISCOUNT_RATE,
+        )
+        commercial_stress[label] = {
+            scen_id: _scenario_summary_entry(scenarios[scen_id])
+            for scen_id in ("s1", "s2", "s3")
+        }
+
     return {
         "k_ru_values": k_vals,
         "discount_rates": r_vals,
@@ -1706,6 +1814,19 @@ def compute_sensitivity(
             "stabilization_lag_values": lag_vals,
             **lag_grid,
         },
+        "p_detect": {
+            "p_detect_values": pd_vals,
+            **pd_grid,
+        },
+        "ota_conversion": {
+            "ota_conversion_values": ota_vals,
+            **ota_grid,
+        },
+        "k_ancillary": {
+            "k_ancillary_values": anc_vals,
+            **anc_grid,
+        },
+        "commercial_stress": commercial_stress,
     }
 
 
@@ -1759,6 +1880,8 @@ def calculate_all_models(
     delta_gri_override: float | None = None,
     haircut_include_labor: bool = False,
     stabilization_lag_months: int = STABILIZATION_LAG_MONTHS,
+    ota_repeat_direct_conversion: float = OTA_REPEAT_DIRECT_CONVERSION,
+    k_ancillary: float = 1.0,
 ) -> dict[str, Any]:
     """Compute the full financial, econometric, ESG, GPU, break-even, and sensitivity model."""
     k_ru_val = _require_finite_float(k_ru, "k_ru", min_value=0.0, max_value=2.0)
@@ -1779,6 +1902,10 @@ def calculate_all_models(
     lag_val = _require_non_bool_int(
         stabilization_lag_months, "stabilization_lag_months", min_value=0, max_value=12
     )
+    ota_conv_val = _require_finite_float(
+        ota_repeat_direct_conversion, "ota_repeat_direct_conversion", min_value=0.0, max_value=1.0
+    )
+    k_anc_val = _require_finite_float(k_ancillary, "k_ancillary", min_value=0.0, max_value=2.0)
 
     cosmos_2025 = get_cosmos_2025_base()
     roadmap_phases = get_roadmap_phases()
@@ -1792,6 +1919,8 @@ def calculate_all_models(
         overlap_haircut=haircut_val,
         delta_gri_override=delta_gri_override,
         haircut_include_labor=haircut_labor_flag,
+        ota_repeat_direct_conversion=ota_conv_val,
+        k_ancillary=k_anc_val,
     )
     scenarios = _build_all_scenarios(
         phases=roadmap_phases,
@@ -1834,6 +1963,8 @@ def calculate_all_models(
             "overlap_haircut": haircut_val,
             "haircut_include_labor": haircut_labor_flag,
             "delta_gri_override": delta_gri_override,
+            "ota_repeat_direct_conversion": ota_conv_val,
+            "k_ancillary": k_anc_val,
         },
         "cosmos_2025": cosmos_2025,
         "roadmap_phases": roadmap_phases,

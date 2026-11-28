@@ -189,9 +189,9 @@ def _generate_fig1_hitl_ablation(metrics: dict[str, Any], out_dir: Path) -> Path
     gs = fig.add_gridspec(
         3,
         2,
-        width_ratios=[1.10, 1.12],
-        height_ratios=[1.0, 1.0, 0.42],
-        wspace=0.28,
+        width_ratios=[1.05, 1.17],
+        height_ratios=[1.0, 1.0, 0.44],
+        wspace=0.34,
         hspace=0.45,
     )
     ax1 = fig.add_subplot(gs[:, 0])
@@ -200,8 +200,8 @@ def _generate_fig1_hitl_ablation(metrics: dict[str, Any], out_dir: Path) -> Path
     ax2_note = fig.add_subplot(gs[2, 1])
 
     fig.suptitle(
-        f"Маршрутизация CRI v2: функциональный тест правил (n={cjm['dataset_size']}) и честный hold-out (n={ho['dataset_size']})",
-        fontsize=11.8,
+        f"Маршрутизация CRI v2: функциональный тест правил (n={cjm['dataset_size']}) и отложенный hold-out (n={ho['dataset_size']})",
+        fontsize=11.6,
         fontweight="bold",
         color=COSMOS_NAVY,
         y=0.985,
@@ -287,12 +287,12 @@ def _generate_fig1_hitl_ablation(metrics: dict[str, Any], out_dir: Path) -> Path
         linespacing=1.32,
     )
 
-    # Правая панель: честное сравнение 4 моделей на hold-out (N = 75) с 95% ДИ Уилсона
+    # Правая панель: сравнение 4 моделей на отложенном hold-out (N = 75) с 95% ДИ Уилсона
     model_specs = [
         ("cri_v1", "CRI v1", COSMOS_SLATE),
         ("keyword_sentiment", "Keyword + Sent", COSMOS_GOLD),
         ("cri_v2_frozen", "CRI v2 (frozen)", COSMOS_BLUE),
-        ("tfidf_logreg", "TF-IDF + LogReg", COSMOS_GREEN),
+        ("tfidf_logreg", "TF-IDF + LR\n+ метаданные", COSMOS_GREEN),
     ]
     y_idx = np.arange(len(model_specs), dtype=np.float64)
     model_labels = [lbl for _, lbl, _ in model_specs]
@@ -355,13 +355,13 @@ def _generate_fig1_hitl_ablation(metrics: dict[str, Any], out_dir: Path) -> Path
         ax2_top,
         "zone_accuracy_pct",
         "zone_accuracy_wilson_95",
-        f"Точность зон на blind hold-out (n={ho_n}, 95% ДИ Уилсона)",
+        f"Точность зон: отложенный hold-out (n={ho_n}, 95% ДИ Уилсона)",
     )
     _plot_holdout_bars(
         ax2_bot,
         "emergency_recall_pct",
         "emergency_recall_wilson_95",
-        f"Перехват первичных аварий на hold-out (n={ho_em_n}, 95% ДИ Уилсона)",
+        f"Recall аварий: отложенный hold-out (n={ho_em_n}, 95% ДИ Уилсона)",
     )
     ax2_bot.set_xlabel("Доля случаев, %", fontsize=8.0, color=COSMOS_NAVY)
 
@@ -373,6 +373,8 @@ def _generate_fig1_hitl_ablation(metrics: dict[str, Any], out_dir: Path) -> Path
     z1_tot = sum(int(x) for x in m_v2["confusion_matrix"][0])
     z1_fp_v2 = sum(int(x) for x in m_v2["confusion_matrix"][0][1:])
     z1_fp_kw = sum(int(x) for x in m_kw["confusion_matrix"][0][1:])
+    z2_v2_caught = int(m_v2["confusion_matrix"][1][1])
+    z2_v2_total = sum(int(x) for x in m_v2["confusion_matrix"][1])
 
     ax2_note.set_xlim(0.0, 10.0)
     ax2_note.set_ylim(0.0, 10.0)
@@ -381,13 +383,13 @@ def _generate_fig1_hitl_ablation(metrics: dict[str, Any], out_dir: Path) -> Path
     ax2_note.text(
         5.0,
         5.0,
-        f"Макнемар (CRI v2 vs TF-IDF+LR): пары (b={mc_ml['discordant_a_only']}, c={mc_ml['discordant_b_only']}), "
+        f"Макнемар (CRI v2 vs TF-IDF+LR+мет.): (b={mc_ml['discordant_a_only']}, c={mc_ml['discordant_b_only']}), "
         f"p = {_fmt_p_ru(float(mc_ml['p_value']))}  |  vs Keyword: ({mc_kw['discordant_a_only']}, {mc_kw['discordant_b_only']}), p = {_fmt_p_ru(float(mc_kw['p_value']))}\n"
-        f"Ложные эскалации (hold-out): VIP = {m_v2['vip_false_escalations']}/{m_v2['vip_neutral_total']} (0%), "
-        f"Зона 1 FP: CRI v2 = {z1_fp_v2}/{z1_tot} vs Keyword = {z1_fp_kw}/{z1_tot}",
+        f"VIP FP = {m_v2['vip_false_escalations']}/{m_v2['vip_neutral_total']}  ·  Зона 1 FP: {z1_fp_v2}/{z1_tot} vs Keyword {z1_fp_kw}/{z1_tot}  ·  "
+        f"CRI v2 Зона 2 = {z2_v2_caught}/{z2_v2_total}",
         ha="center",
         va="center",
-        fontsize=6.9,
+        fontsize=6.7,
         fontweight="bold",
         color=COSMOS_NAVY,
         linespacing=1.35,
@@ -476,7 +478,7 @@ def _generate_fig2_c4_architecture(metrics: dict[str, Any], out_dir: Path) -> Pa
                     "CJM Engine (CRI v2 / GFS)",
                     f"ABSA + 3 зоны HitL\n(hold-out {_fmt_ru(ho_v2['zone_accuracy_pct'], 1)}%, VIP 0%)",
                 ),
-                ("LLM-маршрутизатор", "Qwen 2.5 14B/32B (Apache 2.0)\n+ GigaChat-20B (MIT) / Outlines"),
+                ("LLM-маршрутизатор", "Qwen 2.5 14B/32B (Apache 2.0)\n+ GigaChat 3.1 Lightning / 20B (MIT)"),
                 ("Hard Inventory Check", "Pydantic v2: стоп-лист,\nцены БД и аллергены"),
                 ("Qdrant + pgvector", f"Гибридный RAG знаний\n({cosmos_hotels} {hotels_word}, {_fmt_ru(cosmos_rooms, 0)} номеров)"),
             ],
@@ -710,11 +712,11 @@ def _generate_fig3_zero_biometric_cv(metrics: dict[str, Any], out_dir: Path) -> 
     ax1.text(
         5.0,
         0.89,
-        f"Прогон MVP ({cv['frames_processed']} кадров): точность 0–{max_calib_count} силуэтов = {_fmt_ru(cv['accuracy_0_to_15_pct'], 0)}%\n"
+        f"Синтетические кадры ({cv['frames_processed']}, без YOLO в MVP): 0–{max_calib_count} силуэтов = {_fmt_ru(cv['accuracy_0_to_15_pct'], 0)}%\n"
         f"L_ср = {_fmt_ru(cv['avg_queue_length'], 1)} чел.  ·  Ожидание W = {_fmt_ru(cv['estimated_wait_minutes'], 1)} мин",
         ha="center",
         va="center",
-        fontsize=7.1,
+        fontsize=6.85,
         fontweight="bold",
         color=COSMOS_NAVY,
         linespacing=1.35,
@@ -1158,15 +1160,17 @@ def _generate_fig5_mvp_dashboard(metrics: dict[str, Any], out_dir: Path) -> Path
             zorder=3,
         )
 
+    em_ci = ho_v2["emergency_recall_wilson_95"]
     ax.text(
         25.25,
         47.6,
-        f"Функц. тест ({cjm['dataset_size']} диалогов): авар. {_fmt_ru(cjm['emergency_recall_v2_pct'], 0)}%  ·  "
-        f"Hold-out (n={ho['dataset_size']}): CRI v2 {_fmt_ru(ho_v2['zone_accuracy_pct'], 1)}%, "
-        f"VIP ложн. {_fmt_ru(ho_v2['vip_false_escalation_pct'], 0)}%",
+        f"Функц. тест ({cjm['dataset_size']} д.): авар. {_fmt_ru(cjm['emergency_recall_v2_pct'], 0)}%  ·  "
+        f"Hold-out (n={ho['dataset_size']}): {_fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% зон, "
+        f"recall {_fmt_ru(ho_v2['emergency_recall_pct'], 1)}% [{_fmt_ru(em_ci[0], 1)}; {_fmt_ru(em_ci[1], 1)}]%, "
+        f"VIP {_fmt_ru(ho_v2['vip_false_escalation_pct'], 0)}%",
         ha="center",
         va="center",
-        fontsize=6.8,
+        fontsize=6.2,
         fontweight="bold",
         color=COSMOS_SLATE,
     )
@@ -1227,9 +1231,9 @@ def _generate_fig5_mvp_dashboard(metrics: dict[str, Any], out_dir: Path) -> Path
         color=COSMOS_GREEN,
     )
 
-    # Карточка 3 (нижняя левая): Transactional Outbox & Hard Inventory Check
+    # Карточка 3 (нижняя левая): Имитация PMS (Transactional Outbox) & Hard Inventory Check
     _draw_box(ax, 1.5, 3.0, 47.5, 40.2, facecolor=BG_WHITE, edgecolor=BORDER_MUTED, linewidth=1.2, rounding=1.0, zorder=1)
-    ax.text(3.3, 39.8, "3. Transactional Outbox & Hard Inventory Check", ha="left", va="center", fontsize=9.3, fontweight="bold", color=COSMOS_NAVY)
+    ax.text(3.3, 39.8, "3. Имитация PMS (Outbox) & Hard Inventory Check", ha="left", va="center", fontsize=9.0, fontweight="bold", color=COSMOS_NAVY)
 
     hub_rows = [
         (
@@ -1281,9 +1285,9 @@ def _generate_fig5_mvp_dashboard(metrics: dict[str, Any], out_dir: Path) -> Path
         (
             75.3,
             21.2,
-            "Edge CV (RAM-only)",
+            "Edge CV (RAM-only, синтетич.)",
             f"max {_fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс",
-            f"Диск: {cv['disk_bytes_written']} байт · Точн.: {_fmt_ru(cv['accuracy_0_to_15_pct'], 0)}%",
+            f"Диск: {cv['disk_bytes_written']} байт · Без YOLO: {_fmt_ru(cv['accuracy_0_to_15_pct'], 0)}%",
             COSMOS_GREEN,
             BG_TINT_GREEN,
         ),

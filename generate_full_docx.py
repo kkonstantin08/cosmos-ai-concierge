@@ -91,12 +91,12 @@ SOURCES_CATALOG: dict[str, str] = {
     "rkn140": (
         "Приказ Роскомнадзора от 19.06.2025 № 140 «Об утверждении требований к обезличиванию "
         "персональных данных и методов обезличивания персональных данных...» "
-        "(опубликование: 0001202508010002)."
+        "(зарег. в Минюсте России 31.07.2025 № 83110, вст. в силу 01.09.2025; опубликование: 0001202508010002)."
     ),
     "pp1912": (
         "Постановление Правительства РФ от 27.11.2025 № 1912 «Об утверждении Правил предоставления "
         "гостиничных услуг и услуг иных средств размещения в Российской Федерации» "
-        "(опубликование: 0001202511300001)."
+        "(вст. в силу 01.03.2026; опубликование: 0001202511300001)."
     ),
     "mvd_reg": (
         "Постановление Правительства РФ от 17.07.1995 № 713, Федеральный закон от 18.07.2006 № 109-ФЗ "
@@ -150,9 +150,9 @@ SOURCES_CATALOG: dict[str, str] = {
         "Пресс-релиз Hilton Worldwide & IBM. — 2016."
     ),
     "rose_hosptech": (
-        "Cosmopolitan of Las Vegas Updates Rose, Its SMS Chatbot // Hospitality Technology. — "
+        "Cosmopolitan of Las Vegas Updates Rose, Its SMS Chatbot // Hospitality Technology. — 24.08.2018. — "
         "URL: https://hospitalitytech.com/cosmopolitan-las-vegas-updates-rose-its-sms-chatbot "
-        "(наблюдаемая корреляция +30% трат без доказательства причинности)."
+        "(наблюдаемая корреляция +30% трат и +33% удовлетворённости без доказательства причинности)."
     ),
     "dematos": (
         "de Matos, C. A., Henrique, J. L., Rossi, C. A. V. Service Recovery Paradox: A Meta-Analysis // "
@@ -191,14 +191,20 @@ SOURCES_CATALOG: dict[str, str] = {
         "Willard, B. T., Louf, R. Efficient Guided Generation for Large Language Models // "
         "arXiv preprint arXiv:2307.09702. — 2023."
     ),
+    "habr_gigachat31": (
+        "GigaChat-3.1: Большое обновление больших моделей (Ultra 702B и Lightning 10B с открытыми весами MIT) // "
+        "Хабр. — 2026. — URL: https://habr.com/ru/articles/1014478/."
+    ),
 }
 
 _CITE_TAG_RE = re.compile(r"\[\[cite:([a-z0-9_,]+)\]\]")
 
 
 def fmt_ru(value: float, decimals: int = 1) -> str:
-    """Форматирует число в российской локали с пробелом тысяч и запятой."""
-    return f"{value:,.{decimals}f}".replace(",", " ").replace(".", ",")
+    """Форматирует число в российской локали с пробелом тысяч, запятой и типографским минусом U+2212."""
+    if abs(value) < 0.5 * (10.0 ** (-decimals)):
+        value = 0.0
+    return f"{value:,.{decimals}f}".replace(",", " ").replace(".", ",").replace("-", "\u2212")
 
 
 def fmt_ci_ru(ci: list[float], decimals: int = 1) -> str:
@@ -207,11 +213,26 @@ def fmt_ci_ru(ci: list[float], decimals: int = 1) -> str:
 
 
 def fmt_band_int_ru(band: dict[str, Any], key: str = "npv_3y_mln") -> str:
-    """Форматирует базовое значение и интервал [Песс.; Опт.] в целых млн руб."""
-    base_v = int(round(float(band["base"][key])))
-    pess_v = int(round(float(band["pessimistic"][key])))
-    opt_v = int(round(float(band["optimistic"][key])))
-    return f"{base_v} [{pess_v}; {opt_v}]"
+    """Форматирует базовое значение и интервал [Песс.; Опт.] в целых млн руб. с минусом U+2212."""
+    def _int_ru(val: float) -> str:
+        iv = int(round(float(val)))
+        return f"\u2212{abs(iv)}" if iv < 0 else str(iv)
+
+    return f"{_int_ru(band['base'][key])} [{_int_ru(band['pessimistic'][key])}; {_int_ru(band['optimistic'][key])}]"
+
+
+def _tighten_table_vertical_padding(table: Any, pad_dxa: int = 36) -> None:
+    """Уменьшает верхний/нижний отступ ячеек в w:tblCellMar без изменения кегля 10 pt."""
+    from docx.oxml.ns import qn
+
+    tbl_pr = table._tbl.tblPr
+    tbl_cell_mar = tbl_pr.find(qn("w:tblCellMar"))
+    if tbl_cell_mar is None:
+        return
+    for edge in ("top", "bottom"):
+        node = tbl_cell_mar.find(qn(f"w:{edge}"))
+        if node is not None:
+            node.set(qn("w:w"), str(pad_dxa))
 
 
 def load_metrics() -> dict[str, Any]:
@@ -653,8 +674,8 @@ def build_document(
 
     p_body(
         f"Общественная значимость и кадровый контекст HoReCa. По базовым параметрам сети "
-        f"Cosmos Hotel Group ({base['hotels']} отеля, {fmt_ru(base['rooms'], 0)} номеров, штат ресепшн "
-        f"{lab['front_desk_headcount']} сотрудников при годовой текучести {fmt_ru(lab['base_turnover_rate'] * 100, 0)}% "
+        f"Cosmos Hotel Group ({base['hotels']} отеля, {fmt_ru(base['rooms'], 0)} номеров, "
+        f"штат ресепшн {lab['front_desk_headcount']} сотрудников при годовой текучести {fmt_ru(lab['base_turnover_rate'] * 100, 0)}% "
         f"и стоимости замены сотрудника {fmt_ru(lab['replacement_cost_rub'], 0)} руб.), линейный персонал перегружен "
         f"рутинными запросами (выдача ключей, справки по инфраструктуре, заявки на уборку и меню). "
         f"Общественная значимость работы заключается в повышении доступности туруслуг, включая поддержку "
@@ -663,19 +684,19 @@ def build_document(
     )
 
     p_body(
-        "Объект исследования — сквозной путь гостя (Customer Journey Map, CJM) в гостиничной сети Cosmos Hotel Group "
-        "[[cite:afk_report]]. Предмет исследования — алгоритмические, архитектурные, нормативно-правовые и "
-        "финансово-эконометрические методы непрерывной оценки пути гостя и проактивного управления качеством сервиса "
-        "на базе суверенного ИИ-консьержа. Цель работы — разработать, математически обосновать, реализовать в виде "
-        "проверяемого MVP-прототипа и критически оценить программно-аппаратный комплекс ИИ-консьержа с движком "
-        "CJM Evaluation Engine для сети из 44 отелей Cosmos."
+        f"Объект исследования — сквозной путь гостя (Customer Journey Map, CJM) в гостиничной сети Cosmos Hotel Group "
+        f"({base['hotels']} отеля в 28 городах, {fmt_ru(base['rooms'], 0)} номеров на конец 2025 г. [[cite:afk_report]]). Предмет исследования — алгоритмические, архитектурные, нормативно-правовые и "
+        f"финансово-эконометрические методы непрерывной оценки пути гостя и проактивного управления качеством сервиса "
+        f"на базе суверенного ИИ-консьержа. Цель работы — разработать, математически обосновать, реализовать в виде "
+        f"проверяемого MVP-прототипа и критически оценить программно-аппаратный комплекс ИИ-консьержа с движком "
+        f"CJM Evaluation Engine для сети из 44 отелей Cosmos."
     )
 
     p_body("Для достижения цели решены пять взаимосвязанных задач:", space_after=1.0)
     p_body(
         f"1. Разработать формальную постановку управления CJM на базе Марковских процессов (MDP), модель ABSA с переходом "
         f"к семантической классификации (RuBERT) в Фазе 1, индексы трения CRI v2 и GFS, а также провести функционально-регрессионный "
-        f"тест правил ({cjm['dataset_size']} диалогов) и независимый слепой hold-out бенчмарк ({ho['dataset_size']} кейсов) в сравнении с бейзлайнами.",
+        f"тест правил ({cjm['dataset_size']} диалогов) и отложенный hold-out бенчмарк ({ho['dataset_size']} кейсов) в сравнении с бейзлайнами.",
         space_after=0.5,
     )
     p_body(
@@ -994,34 +1015,33 @@ def build_document(
     add_figure_with_caption(
         FIGURES_DIR / "fig1_hitl_ablation.png",
         1,
-        "Архитектура маршрутизации Human-in-the-Loop (CRI v2): функциональный тест (n=100) и независимый hold-out (n=75)",
-        width_mm=124.0,
-        space_before=0.5,
-        space_after=0.5,
+        "Архитектура маршрутизации Human-in-the-Loop (CRI v2): функциональный тест (n=100) и отложенный hold-out (n=75)",
+        width_mm=118.0,
+        space_before=0.4,
+        space_after=0.4,
     )
 
     p_body(
-        f"Функциональный и регрессионный тест детерминированных правил и слепой hold-out бенчмарк (Рисунок 1). "
+        f"Функциональный тест правил и отложенный hold-out бенчмарк (Рисунок 1). "
         f"Набор из {cjm['dataset_size']} диалогов (фазы 1–5: 12/19/46/12/11; зоны 1–3: 45/30/25; {cjm['emergency_count']} аварий) "
-        f"выступает функционально-регрессионным тестом корректности правил, а не оценкой обобщения: CRI v2 достиг "
-        f"{fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}% ({cjm['zone_correct_v2']}/{cjm['dataset_size']}) против "
-        f"{fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}% у CRI v1, {cjm['emergency_caught_v2']}/{cjm['emergency_count']} аварий и 0/12 "
-        f"ложных VIP-эскалаций (задержка p50 = {fmt_ru(cjm['latency_ms']['p50'], 2)} мс — строго CPU-скоринг правил без инференса LLM). "
-        f"Для честной проверки переноса после фиксации правил публичным тегом {ho['frozen_tag']} сформирован независимый "
-        f"синтетический слепой стресс-тест hold-out (N = {ho['dataset_size']}, режим synthetic_blind_out_of_design, разметка одним автором "
-        f"по инструкции без ссылок на CRI, поэтому межразметчиковая согласованность Cohen's κ = Н/Д). Результаты 4 моделей "
-        f"с 95% ДИ Уилсона сведены в Таблице 2."
+        f"проверяет корректность детерминированных правил, а не обобщение: CRI v2 достиг {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}% "
+        f"({cjm['zone_correct_v2']}/{cjm['dataset_size']}) против {fmt_ru(cjm['zone_accuracy_v1_pct'], 0)}% у CRI v1, "
+        f"{cjm['emergency_caught_v2']}/{cjm['emergency_count']} аварий и 0/12 VIP FP (CPU p50 = {fmt_ru(cjm['latency_ms']['p50'], 2)} мс без LLM; "
+        f"замеры задержек прототипа получены на одной рабочей машине). После заморозки правил тегом {ho['frozen_tag']} собран "
+        f"отложенный синтетический hold-out (N = {ho['dataset_size']}, режим synthetic_blind_out_of_design): по регламенту генерации "
+        f"50 шаблонных и 25 новых кейсов сгенерированы и размечены изолированным субагентом ИИ только по holdout_annotation_guide.md "
+        f"(описание процесса без передачи файлов CRI и dev-100; Cohen's κ = Н/Д). Итоги 4 моделей с 95% ДИ Уилсона — в Таблице 2."
     )
 
-    add_table_caption(2, f"Сравнение 4 моделей маршрутизации на слепом синтетическом hold-out (N = {ho['dataset_size']}, 95% ДИ Уилсона)")
+    add_table_caption(2, f"Сравнение 4 моделей на отложенном синтетическом hold-out (N = {ho['dataset_size']}, 95% ДИ Уилсона)")
     t_ho = doc.add_table(rows=5, cols=6)
     t_ho_headers = [
         "Модель",
-        "Zone Acc (95% ДИ)",
-        "Emergency Recall (n=17)",
-        "Zone 3 Recall (n=24)",
-        "VIP FP (n=10)",
-        "Зона 1→3 FP (n=24)",
+        "Zone Acc\n(95% ДИ)",
+        "Emergency Recall\n(n=17, 95% ДИ)",
+        "Zone 3 Recall\n(n=24, 95% ДИ)",
+        "VIP FP\n(n=10)",
+        "1→3 FP\n(n=24)",
     ]
     for j, h in enumerate(t_ho_headers):
         style_cell(t_ho.rows[0].cells[j], h, bold=True, size=10.0, align=WD_ALIGN_PARAGRAPH.CENTER)
@@ -1030,32 +1050,32 @@ def build_document(
         (
             "CRI v1",
             f"{fmt_ru(ho_v1['zone_accuracy_pct'], 1)}% {fmt_ci_ru(ho_v1['zone_accuracy_wilson_95'])}",
-            f"{fmt_ru(ho_v1['emergency_recall_pct'], 1)}% ({ho_v1['emergency_caught']}/17)",
-            f"{fmt_ru(ho_v1['zone3_recall_pct'], 1)}% ({ho_v1['zone3_caught']}/24)",
+            f"{fmt_ru(ho_v1['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_v1['emergency_recall_wilson_95'])} ({ho_v1['emergency_caught']}/17)",
+            f"{fmt_ru(ho_v1['zone3_recall_pct'], 1)}% {fmt_ci_ru(ho_v1['zone3_recall_wilson_95'])} ({ho_v1['zone3_caught']}/24)",
             f"{ho_v1['vip_false_escalations']}/10",
             f"{ho_v1['confusion_matrix'][0][2]}/24",
         ),
         (
-            "Keyword-Emergency + Sent.",
+            "Keyword-Emerg. + Sent.",
             f"{fmt_ru(ho_kw['zone_accuracy_pct'], 1)}% {fmt_ci_ru(ho_kw['zone_accuracy_wilson_95'])}",
-            f"{fmt_ru(ho_kw['emergency_recall_pct'], 1)}% ({ho_kw['emergency_caught']}/17)",
-            f"{fmt_ru(ho_kw['zone3_recall_pct'], 1)}% ({ho_kw['zone3_caught']}/24)",
+            f"{fmt_ru(ho_kw['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_kw['emergency_recall_wilson_95'])} ({ho_kw['emergency_caught']}/17)",
+            f"{fmt_ru(ho_kw['zone3_recall_pct'], 1)}% {fmt_ci_ru(ho_kw['zone3_recall_wilson_95'])} ({ho_kw['zone3_caught']}/24)",
             f"{ho_kw['vip_false_escalations']}/10",
             f"{ho_kw['confusion_matrix'][0][2]}/24",
         ),
         (
-            "TF-IDF + LogisticRegression",
+            "TF-IDF + LR + метаданные CRI",
             f"{fmt_ru(ho_lr['zone_accuracy_pct'], 1)}% {fmt_ci_ru(ho_lr['zone_accuracy_wilson_95'])}",
-            f"{fmt_ru(ho_lr['emergency_recall_pct'], 1)}% ({ho_lr['emergency_caught']}/17)",
-            f"{fmt_ru(ho_lr['zone3_recall_pct'], 1)}% ({ho_lr['zone3_caught']}/24)",
+            f"{fmt_ru(ho_lr['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_lr['emergency_recall_wilson_95'])} ({ho_lr['emergency_caught']}/17)",
+            f"{fmt_ru(ho_lr['zone3_recall_pct'], 1)}% {fmt_ci_ru(ho_lr['zone3_recall_wilson_95'])} ({ho_lr['zone3_caught']}/24)",
             f"{ho_lr['vip_false_escalations']}/10",
             f"{ho_lr['confusion_matrix'][0][2]}/24",
         ),
         (
             "CRI v2 (frozen)",
             f"{fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% {fmt_ci_ru(ho_v2['zone_accuracy_wilson_95'])}",
-            f"{fmt_ru(ho_v2['emergency_recall_pct'], 1)}% ({ho_v2['emergency_caught']}/17)",
-            f"{fmt_ru(ho_v2['zone3_recall_pct'], 1)}% ({ho_v2['zone3_caught']}/24)",
+            f"{fmt_ru(ho_v2['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_v2['emergency_recall_wilson_95'])} ({ho_v2['emergency_caught']}/17)",
+            f"{fmt_ru(ho_v2['zone3_recall_pct'], 1)}% {fmt_ci_ru(ho_v2['zone3_recall_wilson_95'])} ({ho_v2['zone3_caught']}/24)",
             f"{ho_v2['vip_false_escalations']}/10",
             f"{ho_v2['confusion_matrix'][0][2]}/24",
         ),
@@ -1069,18 +1089,26 @@ def build_document(
                 bold=(i == 4 and j == 0),
                 align=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER,
             )
-    style_table_gost(t_ho, [39.0, 41.0, 27.0, 25.0, 18.0, 20.0])
+    style_table_gost(t_ho, [40.0, 33.0, 34.0, 32.0, 15.0, 16.0])
+    _tighten_table_vertical_padding(t_ho, 36)
 
+    cm_v2 = ho_v2["confusion_matrix"]
+    cm_str = " / ".join("; ".join(str(x) for x in row) for row in cm_v2)
+    z2_caught = cm_v2[1][1]
+    z2_tot = sum(cm_v2[1])
+    z2_pct = fmt_ru(z2_caught / z2_tot * 100.0, 1)
     p_body(
-        f"Парный тест Макнемара на hold-out показал: между CRI v2 (frozen) и Keyword-Emergency + Sentiment "
-        f"({mc_kw['discordant_a_only']}, {mc_kw['discordant_b_only']}) при p = {fmt_ru(mc_kw['p_value'], 2)} и между CRI v2 и CRI v1 "
-        f"({mc_v1['discordant_a_only']}, {mc_v1['discordant_b_only']}) при p = {fmt_ru(mc_v1['p_value'], 2)} статистически значимых различий "
-        f"по общей точности нет (p ≥ 0,05). Напротив, TF-IDF + LogisticRegression (обучен строго на 100 dev-диалогах без утечки) значимо "
-        f"превосходит замороженные правила CRI v2: пары ({mc_lr['discordant_b_only']} против {mc_lr['discordant_a_only']}), "
-        f"p = {_format_sci_ru(mc_lr['p_value'])}. Сильной стороной CRI v2 осталась высокая специфичность на контролях: {ho_v2['vip_false_escalations']}/10 ложных "
-        f"VIP-эскалаций и {ho_v2['confusion_matrix'][0][2]}/24 ложных тревог на метафорах Зоны 1 («камин», «завтрак огонь» против "
-        f"{ho_kw['confusion_matrix'][0][2]}/24 у Keyword+Sentiment). Разбор {ho['error_count_v2']} ошибок CRI v2 (примеры в Таблице 3) "
-        f"вскрыл лексическую хрупкость правил и обосновал переход в Фазе 1 к семантической классификации (RuBERT/LLM) с жестким SLA-оверрайдом."
+        f"Матрица ошибок CRI v2 по строкам (Зоны 1/2/3 → {cm_str}) показывает близкое к константе поведение: 63/75 обращений отнесены к Зоне 1, "
+        f"Зона 2 распознана лишь в {z2_caught}/{z2_tot} ({z2_pct}%) случаев (тривиальный прогноз «всегда Зона 1» дал бы 32,0% "
+        f"против {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% у CRI v2). Тест Макнемара: от Keyword+Sent. "
+        f"({mc_kw['discordant_a_only']}, {mc_kw['discordant_b_only']}, p = {fmt_ru(mc_kw['p_value'], 2)}) и CRI v1 "
+        f"(p = {fmt_ru(mc_v1['p_value'], 2)}) отличий нет, тогда как TF-IDF + LR + метаданные CRI (обучен на dev-100; помимо текста "
+        f"использует phase, repeat_count, wait_minutes и vip_prior, поэтому отрыв по Зоне 3 частично связан с порогом повторов) значимо "
+        f"сильнее ({mc_lr['discordant_b_only']} против {mc_lr['discordant_a_only']}, p = {_format_sci_ru(mc_lr['p_value'])}). "
+        f"Текстовый отрыв по emergency recall: {fmt_ru(ho_v2['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_v2['emergency_recall_wilson_95'])} ({ho_v2['emergency_caught']}/17) "
+        f"против {fmt_ru(ho_lr['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_lr['emergency_recall_wilson_95'])} ({ho_lr['emergency_caught']}/17); "
+        f"0/10 VIP FP следствие низкого отклика правил. Разбор {ho['error_count_v2']} ошибок (Таблица 3) обосновывает семантический маршрутизатор "
+        f"(RuBERT/LLM) в Фазе 1 и отложенный SLA-оверрайд в версии CRI v2.1 на новом наборе (результаты v2 заморожены)."
     )
 
     err_by_id = {item["id"]: item for item in ho["error_analysis"]}
@@ -1149,10 +1177,10 @@ def build_document(
         f"начислений на фолио. В Hospitality Hub применен паттерн Transactional Outbox: заказы пишутся в локальную БД "
         f"(PENDING) и асинхронно доставляются в «1С:Отель 8» (OData v3) с заголовком Idempotency-Key или в Opera FIAS TCP "
         f"(проверка PI — Posting Inquiry перед PS — Posting Simple), а Check-Out блокируется барьером HTTP 409 Conflict до "
-        f"погашения очереди. В тесте сбоя 1С из {pms['odata_1c_outage_test']['repeat_clicks']} повторов после HTTP "
+        f"погашения очереди. На имитации сбоев PMS в pms_hub.py из {pms['odata_1c_outage_test']['repeat_clicks']} повторов после HTTP "
         f"{pms['odata_1c_outage_test']['initial_http_status']} все ретраи дедуплицированы (1 списание на "
         f"{fmt_ru(pms['odata_1c_outage_test']['folio_total_rub'], 0)} руб., дублей: {pms['odata_1c_outage_test']['duplicate_charges']}); "
-        f"в тесте потери ACK Opera FIAS проверка PI исключила дубль ({fmt_ru(pms['opera_fias_ack_drop_test']['folio_total_rub'], 0)} руб., 0 дублей)."
+        f"при имитации потери ACK Opera FIAS проверка PI исключила дубль ({fmt_ru(pms['opera_fias_ack_drop_test']['folio_total_rub'], 0)} руб., 0 дублей)."
     )
 
     add_heading_2(
@@ -1168,10 +1196,11 @@ def build_document(
         f"на базе Qwen 2.5 14B/32B AWQ [[cite:awq]] под vLLM PagedAttention [[cite:vllm]] с FSM-декодированием Outlines/XGrammar "
         f"[[cite:outlines]], гарантирующим валидный JSON. Выбор Qwen 2.5 14B/32B обусловлен открытой лицензией Apache 2.0 "
         f"(в отличие от 3B/72B) и возможностью полностью изолированного запуска в РФ без трансграничной передачи ПДн; при "
-        f"OpenAI-совместимом API vLLM смена весов требует повторной валидации JSON-схем и FSM-грамматик. Единственной открытой "
-        f"российской альтернативой с собственными весами «с нуля» без лимитов по выручке/токенам является "
-        f"ai-sage/GigaChat-20B-A3B-instruct (MIT), тогда как YandexGPT-5-Lite-8B-instruct ограничена порогом 10 млн исходящих "
-        f"токенов/мес. без коммерческого контракта, а T-lite-it и Vikhr опираются на зарубежные базовые веса (Qwen/Llama/Mistral)."
+        f"OpenAI-совместимом API vLLM смена весов требует повторной валидации JSON-схем и FSM-грамматик. Среди открытых "
+        f"российских моделей под лицензией MIT доступны, например, GigaChat-3.1-Lightning (10B MoE / 1,8B активных, 256K контекст "
+        f"[[cite:habr_gigachat31]]) и ai-sage/GigaChat-20B-A3B-instruct; при этом GigaChat-3.1-Ultra (702B) не помещается на кластер "
+        f"12× L40S (576 ГБ) без жесткой квантизации, поэтому GigaChat-3.1-Lightning включена в план проверки замен на vLLM "
+        f"(YandexGPT-5-Lite-8B-instruct ограничена 10 млн токенов/мес. без контракта, а T-lite-it/Vikhr опираются на зарубежные базы)."
     )
     p_body(
         f"Поверх LLM действует слой Guardrails и Hard Inventory Check (Таблица 4). Расчет нагрузки API/GPU выполнен по формуле: "
@@ -1197,8 +1226,8 @@ def build_document(
         (
             "Двухуровневый LLM и CJM",
             "GigaChat + Qwen 2.5 14B/32B AWQ (Apache 2.0, vLLM + Outlines/XGrammar)",
-            f"Функц. тест ({cjm['dataset_size']} диалогов) + hold-out ({ho['dataset_size']})",
-            f"Dev: {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}% (p50 {fmt_ru(cjm['latency_ms']['p50'], 2)} мс CPU); Hold-out: {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% / {fmt_ru(ho_lr['zone_accuracy_pct'], 1)}% (LR)",
+            f"Функц. тест ({cjm['dataset_size']} диалогов) + отлож. hold-out ({ho['dataset_size']})",
+            f"Dev: {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}% (p50 {fmt_ru(cjm['latency_ms']['p50'], 2)} мс CPU на 1 машине); HO: {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% / {fmt_ru(ho_lr['zone_accuracy_pct'], 1)}% (LR+мет.)",
         ),
         (
             "Guardrails и аллергены",
@@ -1208,9 +1237,9 @@ def build_document(
         ),
         (
             "Шлюз PMS (Outbox + Saga)",
-            "Go-коннекторы 1С:Отель OData v3, TravelLine, Opera FIAS TCP",
-            "Отказ 1С (3 повтора), потеря ACK FIAS, барьер выезда",
-            "0 дублей списаний; HTTP 409 барьер Check-Out до синхронизации",
+            "Коннекторы 1С:Отель OData v3, TravelLine, Opera FIAS TCP",
+            "Тест на имитации PMS: 3 повтора 1С, потеря ACK FIAS",
+            "0 дублей на имитации PMS; барьер выезда HTTP 409 → 200",
         ),
         (
             "Privacy & Sanitization",
@@ -1220,15 +1249,16 @@ def build_document(
         ),
         (
             "Edge CV аналитика лобби",
-            "YOLOv11s (только class person) в /dev/shm без сохранения кадров",
-            f"Поток {cv['frames_processed']} кадров ({cv['stream_fps']} FPS) + калибровка 0–15 чел.",
-            f"Макс. TTL {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс (< {int(cv['max_frame_lifetime_threshold_ms'])} мс); 0 Б на диск; {cv['exact_matches_0_to_15']}/{cv['total_calibration_frames']}",
+            "Целевой контур: YOLOv11s (class person) в RAM /dev/shm",
+            f"На синтетических кадрах ({cv['frames_processed']} шт., вычитание фона, без YOLO)",
+            f"Макс. TTL {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс (1 машина); 0 Б на диск; {cv['exact_matches_0_to_15']}/{cv['total_calibration_frames']} (синтетика)",
         ),
     ]
     for i, rdata in enumerate(t2_rows, start=1):
         for j, val in enumerate(rdata):
             style_cell(t2.rows[i].cells[j], val, size=10.0, bold=(j == 0))
-    style_table_gost(t2, [34.0, 50.0, 40.0, 46.0])
+    style_table_gost(t2, [34.0, 48.0, 42.0, 46.0])
+    _tighten_table_vertical_padding(t2, 34)
 
     add_heading_2(
         "2.3. Киоски самозаселения, видеоаналитика Edge CV и нормативный комплаенс РФ",
@@ -1243,10 +1273,10 @@ def build_document(
         f"{fmt_ru(kiosk['opex_mln'], 1)} млн руб./год). По ПП РФ от 27.11.2025 № 1912 [[cite:pp1912]] идентификация через "
         f"терминал выполняется через ЕБС, Госуслуги или водительское удостоверение, с резервным каналом — 5-секундной "
         f"видеосверкой живым оператором СПиР; передача сведений в МВД идет по ПП РФ № 713, ФЗ № 109-ФЗ и ПП РФ № 9 [[cite:mvd_reg]]. "
-        f"Контур Zero-Biometric Edge CV (архитектурная схема приведена в презентации и репозитории проекта) спроектирован так, "
-        f"чтобы не обрабатывать биометрические персональные данные в смысле 572-ФЗ [[cite:fz572]]: камера лобби считает длину "
-        f"очереди по обезличенным силуэтам в /dev/shm без распознавания лиц и Re-ID (0 байт на диске, TTL ≤ "
-        f"{fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс). Шлюз Redaction Gateway обезличивает ПДн по Приказу РКН № 140 [[cite:rkn140]] "
+        f"Контур Zero-Biometric Edge CV (схема приведена в презентации и репозитории) спроектирован так, "
+        f"чтобы не обрабатывать биометрические персональные данные в смысле 572-ФЗ [[cite:fz572]]: целевая камера лобби (YOLOv11s в проде) "
+        f"и её прототип в MVP — на синтетических кадрах в RAM /dev/shm (вычитание фона, без YOLO) — работают без сохранения лиц "
+        f"(0 байт на диске, TTL ≤ {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс; измерено на одной рабочей машине). Шлюз Redaction Gateway обезличивает ПДн по Приказу РКН № 140 [[cite:rkn140]] "
         f"с шифрованием Token Vault по ГОСТ «Кузнечик» [[cite:gost_kuznechik]], санитизирует медицинские жалобы по ст. 10 152-ФЗ "
         f"[[cite:fz152]] и ст. 13 323-ФЗ [[cite:fz323]] для МЕДСИ, а RoomSessionFlush при выезде стирает сессионные ключи, "
         f"сохраняя фискальные записи фолио по ст. 29 402-ФЗ [[cite:fz402]] и требованиям ФСТЭК/ФСБ [[cite:fstek21,pp1119,ukaz250]]."
@@ -1268,15 +1298,15 @@ def build_document(
         "3.1. Дорожная карта внедрения (18 месяцев) и проектируемая методика валидации (SCM)",
         bookmark_name="ch3_1",
         bookmark_id=111,
-        space_before=3,
-        space_after=1.5,
+        space_before=2.0,
+        space_after=1.0,
     )
     p_body(
         f"Тиражирование ядра IT Core на {base['hotels']} отеля ({fmt_ru(base['rooms'], 0)} номеров) спроектировано по Stage-Gate "
-        f"на 18 месяцев с бюджетом {fmt_ru(s1['capex_mln'], 2)} млн руб. (Таблица 5) и UX-адаптацией под бренды Cosmos Collection 5*, "
-        f"Hotels/Selection 4*, Smart 3* и Stay. Для будущего полевого пилота Фазы 1 (Cosmos Smart Семеновская 120 н. и Cosmos "
-        f"Collection Изумрудный Лес 143 н.) разработана квазиэкспериментальная методика оценки чистого эффекта методом "
-        f"синтетического контроля (SCM [[cite:abadie]]) с контрольной группой отелей."
+        f"на 18 мес. (CAPEX {fmt_ru(s1['capex_mln'], 2)} млн руб., Таблица 5) под бренды Cosmos Collection 5*, Hotels/Selection 4*, "
+        f"Smart 3* и Stay. Для пилота Фазы 1 (Семеновская 120 н., Изумрудный Лес 143 н.) разработана оценка чистого эффекта "
+        f"методом синтетического контроля (SCM [[cite:abadie]]).",
+        space_after=0.6,
     )
 
     add_table_caption(5, f"Календарная дорожная карта внедрения ядра IT Core на {base['hotels']} отеля Cosmos Hotel Group")
@@ -1284,10 +1314,10 @@ def build_document(
     for j, h in enumerate(["Фаза", "Срок (мес.)", "Охват (отели / ном.)", "CAPEX фазы", "Ключевые вехи (сокращенно)"]):
         style_cell(t3.rows[0].cells[j], h, bold=True, size=10.0, align=WD_ALIGN_PARAGRAPH.CENTER)
     short_deliverables = [
-        "R&D, коннекторы 1С / TL / FIAS, CRI v2, аттестация 152-ФЗ",
-        "Контрастный пилот (Семеновская 120 н. + Изумрудный Лес 143 н.)",
-        "Масштабирование на кластер Москва (вкл. ГК «Космос» ВДНХ 1 777 н.)",
-        "Полное тиражирование ядра на региональные отели сети РФ",
+        "R&D, шлюзы 1С/TL/FIAS, CRI v2, 152-ФЗ",
+        "Пилот: Семеновская 120 н., И. Лес 143 н.",
+        "Кластер Москва (вкл. ВДНХ 1 777 н.)",
+        "Полное тиражирование по регионам РФ",
     ]
     for idx, ph in enumerate(phases, start=1):
         coverage = (
@@ -1300,75 +1330,74 @@ def build_document(
             align = WD_ALIGN_PARAGRAPH.CENTER if j in (1, 3) else WD_ALIGN_PARAGRAPH.LEFT
             style_cell(t3.rows[idx].cells[j], val, size=10.0, align=align)
     style_table_gost(t3, [34.0, 18.0, 32.0, 22.0, 64.0])
+    _tighten_table_vertical_padding(t3, 34)
 
     add_heading_2(
         "3.2. Интеллектуальное управление микроклиматом Smart HVAC и эффекты ESG",
         bookmark_name="ch3_2",
         bookmark_id=112,
-        space_before=3,
-        space_after=1.5,
+        space_before=2.0,
+        space_after=1.0,
     )
     p_body(
-        f"Прикладное расширение ядра (Сценарий 2): контур Smart HVAC (KNX/BACnet + датчики присутствия 60 ГГц mmWave в режимах "
-        f"Vacant / Pre-Arrival / In-Room / Out-of-Room) охватывает только технически пригодные {fmt_ru(hvac['eligible_rooms'], 0)} номеров "
-        f"в {hvac['eligible_hotels']} отелях (старый стояковый фонд {fmt_ru(hvac['excluded_rooms'], 0)} номеров исключен). При CAPEX "
-        f"{fmt_ru(hvac['capex_mln'], 2)} млн руб. и OPEX {fmt_ru(hvac['opex_mln'], 1)} млн руб./год валовая экономия составляет "
-        f"{fmt_ru(hvac['total_savings_mln'], 2)} млн руб./год (тепло {fmt_ru(hvac['heat_savings_mln'], 2)} млн, электричество "
-        f"{fmt_ru(hvac['elec_savings_mln'], 2)} млн; предотвращение {fmt_ru(hvac['co2_total_tons'], 0)} т CO₂/год). Чистая экономия "
-        f"равна ~{fmt_ru(hvac['net_savings_mln'], 1)} млн руб./год, что дает автономную окупаемость ~{fmt_ru(hvac['payback_years'], 1)} года "
-        f"— поэтому Smart HVAC вынесен в расширение ядра."
+        f"Расширение ядра (Сценарий 2): Smart HVAC (KNX/BACnet + 60 ГГц mmWave) охватывает лишь технически пригодные "
+        f"{fmt_ru(hvac['eligible_rooms'], 0)} номеров в {hvac['eligible_hotels']} отелях (стояковый фонд {fmt_ru(hvac['excluded_rooms'], 0)} н. исключен). "
+        f"CAPEX {fmt_ru(hvac['capex_mln'], 2)} млн, OPEX {fmt_ru(hvac['opex_mln'], 1)} млн/год; валовая экономия {fmt_ru(hvac['total_savings_mln'], 2)} млн/год "
+        f"(тепло {fmt_ru(hvac['heat_savings_mln'], 2)}, электричество {fmt_ru(hvac['elec_savings_mln'], 2)} млн; {fmt_ru(hvac['co2_total_tons'], 0)} т CO₂/год). "
+        f"Чистая экономия ~{fmt_ru(hvac['net_savings_mln'], 1)} млн/год дает автономную окупаемость ~{fmt_ru(hvac['payback_years'], 1)} года.",
+        space_after=0.6,
     )
 
     add_heading_2(
         "3.3. Экосистемная конвергенция активов АФК «Система» (Cosmos Club 2.0)",
         bookmark_name="ch3_3",
         bookmark_id=113,
-        space_before=3,
-        space_after=1.5,
+        space_before=2.0,
+        space_after=1.0,
     )
     p_body(
-        f"Прикладное расширение ядра (Сценарий 3): брокер экосистемных сервисов Cosmos Club 2.0 с контекстным ранжированием по "
-        f"фазе CJM и профилю заезда объединяет Bronevik B2B (GMV {fmt_ru(syn['partners'][2]['gmv_mln'], 0)} млн, EBITDA "
-        f"{fmt_ru(syn['partners'][2]['cosmos_ebitda_mln'], 1)} млн), ГК «МЕДСИ» (защищенный диплинк без хранения мед. данных по "
-        f"323-ФЗ, GMV {fmt_ru(syn['partners'][0]['gmv_mln'], 0)} млн, EBITDA {fmt_ru(syn['partners'][0]['cosmos_ebitda_mln'], 1)} млн), "
-        f"Агрохолдинг «Степь» (GMV {fmt_ru(syn['partners'][1]['gmv_mln'], 0)} млн, EBITDA "
-        f"{fmt_ru(syn['partners'][1]['cosmos_ebitda_mln'], 1)} млн) и Ozon fresh (GMV {fmt_ru(syn['partners'][3]['gmv_mln'], 0)} млн, "
-        f"EBITDA {fmt_ru(syn['partners'][3]['cosmos_ebitda_mln'], 1)} млн). Суммарный партнерский GMV — "
-        f"{fmt_ru(syn['partner_ecosystem_gmv_mln'], 1)} млн руб./год, маржа Cosmos — {fmt_ru(syn['partner_ebitda_mln'], 1)} млн руб./год "
-        f"(CAPEX {fmt_ru(syn['partner_gateways_capex_mln'], 1)} млн, OPEX {fmt_ru(syn['partner_api_opex_mln'], 1)} млн/год)."
+        f"Расширение ядра (Сценарий 3): брокер Cosmos Club 2.0 с контекстным ранжированием объединяет Bronevik B2B (GMV "
+        f"{fmt_ru(syn['partners'][2]['gmv_mln'], 0)} / EBITDA {fmt_ru(syn['partners'][2]['cosmos_ebitda_mln'], 1)} млн), ГК «МЕДСИ» "
+        f"(диплинк без хранения мед. данных по 323-ФЗ, {fmt_ru(syn['partners'][0]['gmv_mln'], 0)} / {fmt_ru(syn['partners'][0]['cosmos_ebitda_mln'], 1)} млн), "
+        f"Агрохолдинг «Степь» ({fmt_ru(syn['partners'][1]['gmv_mln'], 0)} / {fmt_ru(syn['partners'][1]['cosmos_ebitda_mln'], 1)} млн) и "
+        f"Ozon fresh ({fmt_ru(syn['partners'][3]['gmv_mln'], 0)} / {fmt_ru(syn['partners'][3]['cosmos_ebitda_mln'], 1)} млн). "
+        f"Итого: партнерский GMV {fmt_ru(syn['partner_ecosystem_gmv_mln'], 1)} млн, маржа Cosmos {fmt_ru(syn['partner_ebitda_mln'], 1)} млн/год "
+        f"(CAPEX {fmt_ru(syn['partner_gateways_capex_mln'], 1)} млн, OPEX {fmt_ru(syn['partner_api_opex_mln'], 1)} млн/год).",
+        space_after=0.6,
     )
 
     add_heading_2(
         "3.4. Эконометрическое моделирование RevPAR и сводная финансовая модель (USALI 12th)",
         bookmark_name="ch3_4",
         bookmark_id=114,
-        space_before=3,
-        space_after=1.5,
+        space_before=2.0,
+        space_after=1.0,
     )
     add_p(
         indent=12.5,
         align=WD_ALIGN_PARAGRAPH.JUSTIFY,
-        space_after=1.0,
+        space_after=0.6,
         runs=cites.resolve_runs(
             [
-                f"База 2025 г. [[cite:afk_report]]: {base['hotels']} отеля, {fmt_ru(base['rooms'], 0)} номеров, выручка "
-                f"{fmt_ru(base['revenue_total_mln'] / 1000.0, 1)} млрд руб., OIBDA {fmt_ru(base['oibda_mln'] / 1000.0, 1)} млрд руб. "
-                f"({fmt_ru(base['oibda_margin_pct'], 1)}%), загрузка {fmt_ru(base['occupancy'] * 100, 1)}%, RevPAR = "
-                f"{fmt_ru(base['revpar_rub'], 0)} руб., ADR = {fmt_ru(base['adr_rub'], 0)} руб. (номерная выручка "
-                f"{fmt_ru(base['base_room_revenue_mln'] / 1000.0, 2)} млрд руб./год). В панельной модели Cornell [[cite:anderson]] "
-                f"уравнение (3) оценивает связь с конкурентным набором CompRevPAR (коэффициент ",
+                f"База 2025 г. [[cite:afk_report]]: {base['hotels']} отеля в 28 городах, {fmt_ru(base['rooms'], 0)} номеров (+10% на конец года), "
+                f"выручка {fmt_ru(base['revenue_total_mln'] / 1000.0, 1)} млрд руб. (+20%), OIBDA "
+                f"{fmt_ru(base['oibda_mln'] / 1000.0, 1)} млрд руб. (+27%, маржа {fmt_ru(base['oibda_margin_pct'], 1)}%), "
+                f"RevPAR = {fmt_ru(base['revpar_rub'], 0)} руб. (+11%), ADR = {fmt_ru(base['adr_rub'], 0)} руб. (+8%), "
+                f"загрузка {fmt_ru(base['occupancy'] * 100, 1)}% (+2 п.п. г/г [[cite:afk_report]]). Номерная выручка "
+                f"{fmt_ru(base['base_room_revenue_mln'] / 1000.0, 2)} млрд руб./год рассчитана по фонду на конец года "
+                f"(среднегодовой фонд был ниже). В модели Cornell [[cite:anderson]] уравнение (3) задает связь с CompRevPAR (",
                 ("β", False, True),
                 ("2", False, False, True),
-                "), а для расчёта (4) использованы отдельные лог-лог эластичности Андерсона (P. 6–11) по ln(GRI): ",
+                "), а для (4) взяты эластичности Андерсона (P. 6–11) по ln(GRI): ",
                 ("β", False, True),
                 ("ADR", False, False, True),
                 f" = {fmt_ru(rep['beta_adr'], 2)} и ",
                 ("β", False, True),
                 ("Occ", False, False, True),
-                f" = {fmt_ru(rep['beta_occ'], 2)} (совокупная ",
+                f" = {fmt_ru(rep['beta_occ'], 2)} (итого ",
                 ("β", False, True),
                 ("RevPAR", False, False, True),
-                f" = 1,42, p < 0,001) с российским коэффициентом переноса ",
+                f" = 1,42, p < 0,001) с ",
                 ("k", False, True),
                 ("RU", False, False, True),
                 f" = {fmt_ru(rep['k_ru'], 2)}:",
@@ -1379,30 +1408,30 @@ def build_document(
     add_gost_formula_table(build_omml_cornell(), 3)
     add_gost_formula_table(build_omml_revpar_delta(rep), 4)
 
+    rep_post_hc = rep["reputation_ebitda_s1_mln"] * 0.85
+    ota_post_hc = ota["ota_ebitda_mln"] * 0.85
+    anc_post_hc = anc["ancillary_s1_mln"] * 0.85
     p_body(
-        f"Согласованная цепочка драйверов от единого проектного вовлечения adoption = 35% и автономности αAI = 0,65 "
-        f"(при полном исключении review gating). Базовый рейтинг GRI₀ = {fmt_ru(rep['gri_base'], 1)}% (85% заездов без трения со "
-        f"средним баллом 95,0 и 15% с трением 35,0); при доле распознавания сбоев pdetect = 0,50 и восстановления precover = 0,60 "
-        f"(балл 82,0) механистический сдвиг равен ΔGRI = +{fmt_ru(rep['delta_gri_pp'], 2)} п.п. (GRI₁ = {fmt_ru(rep['gri_target'], 2)}%). "
-        f"По маржинальности USALI 12th [[cite:usali12]] (80% GOP на ADR и 60% на загрузке) это дает {fmt_ru(rep['reputation_revenue_mln'], 1)} "
-        f"млн руб. выручки и {fmt_ru(rep['reputation_ebitda_full_mln'], 1)} млн руб. EBITDA ({fmt_ru(rep['reputation_ebitda_s1_mln'], 1)} "
-        f"млн в С1). Прямая конверсия ОТА-гостей (8,4% от 1 082,4 тыс. ночей) приносит {fmt_ru(ota['ota_ebitda_mln'], 1)} млн руб., "
-        f"допродажи — {fmt_ru(anc['ancillary_s1_mln'], 1)} млн (С1) и {fmt_ru(anc['ancillary_s2_mln'], 1)} млн (С2–С3). Для исключения "
-        f"переоценки к сумме коммерческих каналов применена поправка overlap_haircut = 15% (экспертное допущение, чувствительность "
-        f"10/15/25%, вычет {fmt_ru(abs(fin['drivers']['overlap_haircut_s1_mln']), 1)} млн в С1 и "
-        f"{fmt_ru(abs(fin['drivers']['overlap_haircut_s2_mln']), 1)} млн в С2–С3). Экономия ФОТ выведена снизу вверх из 2 706 110 "
-        f"номеро-суток × 3,0 обращ./сут × 4,0 мин × 0,35 × 0,65 / (60 × 1 850 ч) = {fmt_ru(lab['fte_saved'], 1)} FTE "
-        f"({fmt_ru(lab['fot_savings_mln'], 2)} млн руб./год), а снижение текучести на 35% посчитано строго по оставшемуся штату "
-        f"(336 − 66,6 ≈ 269 чел., {fmt_ru(lab['turnover_savings_mln'], 2)} млн руб./год), что исключает двойной счет (Рисунок 3, Таблица 6)."
+        f"Цепочка драйверов (adoption = 35%, αAI = 0,65, без review gating): от GRI₀ = {fmt_ru(rep['gri_base'], 1)}% при целевой доле "
+        f"распознавания сбоев Фазы 1 pdetect = 0,50 (семантический классификатор RuBERT/LLM; текущие правила CRI v2 на hold-out дают 29,4%, "
+        f"TF-IDF+LR+мет. — 88,2%) и восстановления precover = 0,60 сдвиг равен ΔGRI = +{fmt_ru(rep['delta_gri_pp'], 2)} п.п. "
+        f"(GRI₁ = {fmt_ru(rep['gri_target'], 2)}%). По USALI 12th [[cite:usali12]] это дает до вычета {fmt_ru(rep['reputation_ebitda_s1_mln'], 1)} "
+        f"млн в С1 ({fmt_ru(rep['reputation_ebitda_full_mln'], 1)} в С2–С3), конверсия ОТА — {fmt_ru(ota['ota_ebitda_mln'], 1)} млн, "
+        f"допродажи — {fmt_ru(anc['ancillary_s1_mln'], 1)} / {fmt_ru(anc['ancillary_s2_mln'], 1)} млн. После overlap_haircut = 15% "
+        f"(−{fmt_ru(abs(fin['drivers']['overlap_haircut_s1_mln']), 1)} млн в С1) из {fmt_ru(s1['gross_ebitda_mln'], 1)} млн EBITDA С1 "
+        f"на репутацию приходится {fmt_ru(rep_post_hc, 1)}, ОТА {fmt_ru(ota_post_hc, 1)}, допродажи {fmt_ru(anc_post_hc, 1)}, "
+        f"ФОТ {fmt_ru(lab['fot_savings_mln'], 1)} ({fmt_ru(lab['fte_saved'], 1)} FTE) и текучесть {fmt_ru(lab['turnover_savings_mln'], 1)} млн "
+        f"(по остатку штата 269 чел., Рисунок 3, Таблица 6).",
+        space_after=0.6,
     )
 
     add_figure_with_caption(
         FIGURES_DIR / "fig4_financial_dynamics.png",
         3,
         "Финансовая динамика пофазного внедрения (36 мес.) и структура прироста EBITDA Cosmos HG",
-        width_mm=142.0,
-        space_before=0.5,
-        space_after=0.5,
+        width_mm=132.0,
+        space_before=0.3,
+        space_after=0.3,
     )
 
     add_table_caption(6, "Сводная финансово-инвестиционная модель по стандарту USALI 12th (r = 18%, 36 мес.; база [Песс.; Опт.])")
@@ -1415,92 +1444,108 @@ def build_document(
         ("Валовый эффект EBITDA (run-rate), млн руб./год", fmt_ru(s1["gross_ebitda_mln"], 1), fmt_ru(s2["gross_ebitda_mln"], 1), fmt_ru(s3["gross_ebitda_mln"], 1)),
         ("Чистый денежный поток (Net CF), млн руб./год", fmt_ru(s1["net_cf_runrate_mln"], 1), fmt_ru(s2["net_cf_runrate_mln"], 1), fmt_ru(s3["net_cf_runrate_mln"], 1)),
         ("Календарная окупаемость (с мес. 0), мес.", fmt_ru(s1["payback_calendar_months"], 1), fmt_ru(s2["payback_calendar_months"], 1), fmt_ru(s3["payback_calendar_months"], 1)),
-        ("NPV (36 мес., r = 18%), млн руб. [Песс.; Опт.]", f"{fmt_ru(s1['npv_3y_mln'], 1)} ({fmt_band_int_ru(s1['assumption_band'])})", f"{fmt_ru(s2['npv_3y_mln'], 1)} ({fmt_band_int_ru(s2['assumption_band'])})", f"{fmt_ru(s3['npv_3y_mln'], 1)} ({fmt_band_int_ru(s3['assumption_band'])})"),
+        ("NPV (36 мес., r = 18%), млн руб. [Песс.; Опт.]", fmt_band_int_ru(s1["assumption_band"]), fmt_band_int_ru(s2["assumption_band"]), fmt_band_int_ru(s3["assumption_band"])),
         ("IRR, % год. [Песс.; Опт.]", f"{fmt_ru(s1['irr_annual_pct'], 1)}% [{fmt_ru(s1['assumption_band']['pessimistic']['irr_annual_pct'], 0)}; {fmt_ru(s1['assumption_band']['optimistic']['irr_annual_pct'], 0)}]", f"{fmt_ru(s2['irr_annual_pct'], 1)}% [{fmt_ru(s2['assumption_band']['pessimistic']['irr_annual_pct'], 0)}; {fmt_ru(s2['assumption_band']['optimistic']['irr_annual_pct'], 0)}]", f"{fmt_ru(s3['irr_annual_pct'], 1)}% [{fmt_ru(s3['assumption_band']['pessimistic']['irr_annual_pct'], 0)}; {fmt_ru(s3['assumption_band']['optimistic']['irr_annual_pct'], 0)}]"),
         ("Партнерский оборот (GMV), млн руб./год", fmt_ru(s1["partner_ecosystem_gmv_mln"], 1), fmt_ru(s2["partner_ecosystem_gmv_mln"], 1), fmt_ru(s3["partner_ecosystem_gmv_mln"], 1)),
     ]
     for i, rdata in enumerate(t4_rows, start=1):
         for j, val in enumerate(rdata):
             style_cell(t4.rows[i].cells[j], val, size=10.0, bold=(i in (5, 6)), align=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.RIGHT)
-    style_table_gost(t4, [66.0, 34.0, 35.0, 35.0])
+    style_table_gost(t4, [78.0, 30.5, 31.0, 30.5])
+    _tighten_table_vertical_padding(t4, 32)
 
     p_body(
-        f"Диапазоны Таблицы 6 [Песс.; Опт.] построены из граничных профилей допущений цепочки: базовый 3-летний NPV "
-        f"составляет {fmt_band_int_ru(s1['assumption_band'])} млн руб. в С1, {fmt_band_int_ru(s2['assumption_band'])} млн руб. в С2 "
-        f"и {fmt_band_int_ru(s3['assumption_band'])} млн руб. в С3. В Таблице 7 приведена матрица чувствительности по ΔGRI, "
-        f"коэффициенту кадровой оптимизации klabor, поправке overlap_haircut и точке безубыточности ΔGRIBE (при ΔGRI = 0,0 п.п. "
-        f"Сценарий 1 сохраняет NPV +{fmt_ru(_lookup_sens_gri_labor(sens['delta_gri_x_k_labor']['records'], 's1', 0.0, 1.0), 1)} млн руб.)."
+        "Диапазоны Таблицы 6 отражают граничные профили цепочки; матрица чувствительности NPV и точек безубыточности "
+        "ΔGRIBE приведена в Таблице 7.",
+        space_after=0.5,
     )
 
-    # Таблица 7: Матрица чувствительности и точка безубыточности (семантически однородные колонки по С1–С3)
+    # Транспонированная Таблица 7 (4 колонки: фактор + С1 + С2 + С3)
     recs_gl = sens["delta_gri_x_k_labor"]["records"]
     recs_ga = sens["delta_gri_x_alpha_ai"]["records"]
     sens_hc = sens["overlap_haircut"]
-    be_zero_lab = be["stress_cases"]["zero_labor_low_comm"]["scenarios"]
-    add_table_caption(7, "Чувствительность 3-летнего NPV (млн руб., r = 18%) и точка безубыточности ΔGRIBE")
-    t_sens = doc.add_table(rows=4, cols=6)
-    t7_headers = [
-        "Сценарий",
-        "ΔGRI = 0,0 / 2,0 п.п.",
-        "αAI = 0,50 (ΔGRI 0 / 1,0)",
-        "klab = 0,25 / 0,50 (ΔGRI=0)",
-        "Haircut 10% / 25%",
-        "ΔGRIBE база / песс.",
+    sens_pd = sens["p_detect"]
+    sens_ota = sens["ota_conversion"]
+    sens_anc = sens["k_ancillary"]
+    sens_comm = sens["commercial_stress"]["ota_012_anc_050_zero_gri"]
+    be_zero_lab_pess = be["stress_cases"]["zero_labor_low_comm"]["scenarios"]
+    be_zero_lab_base = be["stress_cases"]["base_zero_labor"]["scenarios"]
+
+    def _be_cell(rec: dict[str, Any]) -> str:
+        if rec["already_profitable_at_zero"]:
+            return "не требуется (NPV > 0 при ΔGRI = 0)"
+        return f"+{fmt_ru(rec['breakeven_delta_gri_pp'], 2)} п.п."
+
+    t7_rows = [
+        ("Базовый профиль (NPV, млн руб.)", fmt_ru(s1["npv_3y_mln"], 1), fmt_ru(s2["npv_3y_mln"], 1), fmt_ru(s3["npv_3y_mln"], 1)),
+        ("ΔGRI = 0,0 / 2,0 п.п.", *(f"{fmt_ru(_lookup_sens_gri_labor(recs_gl, sc, 0.0, 1.0), 1)} / {fmt_ru(_lookup_sens_gri_labor(recs_gl, sc, 2.0, 1.0), 1)}" for sc in ("s1", "s2", "s3"))),
+        ("pdetect = 0,25 (факт правил → ΔGRI = +0,37)", fmt_ru(sens_pd["s1"]["0.25"]["npv_3y_mln"], 1), fmt_ru(sens_pd["s2"]["0.25"]["npv_3y_mln"], 1), fmt_ru(sens_pd["s3"]["0.25"]["npv_3y_mln"], 1)),
+        ("Автономность αAI = 0,50 (ΔGRI 0 / 1,0)", *(f"{fmt_ru(_lookup_sens_gri_alpha(recs_ga, sc, 0.0, 0.50), 1)} / {fmt_ru(_lookup_sens_gri_alpha(recs_ga, sc, 1.0, 0.50), 1)}" for sc in ("s1", "s2", "s3"))),
+        ("Кадровая экономия klab = 0,25 / 0,50 (ΔGRI=0)", *(f"{fmt_ru(_lookup_sens_gri_labor(recs_gl, sc, 0.0, 0.25), 1)} / {fmt_ru(_lookup_sens_gri_labor(recs_gl, sc, 0.0, 0.50), 1)}" for sc in ("s1", "s2", "s3"))),
+        ("Конверсия отменённых ОТА 0,12 / 0,00", *(f"{fmt_ru(sens_ota[sc]['0.12']['npv_3y_mln'], 1)} / {fmt_ru(sens_ota[sc]['0.00']['npv_3y_mln'], 1)}" for sc in ("s1", "s2", "s3"))),
+        ("Мультипликатор допродаж ×0,50 / ×0,00", *(f"{fmt_ru(sens_anc[sc]['0.50']['npv_3y_mln'], 1)} / {fmt_ru(sens_anc[sc]['0.00']['npv_3y_mln'], 1)}" for sc in ("s1", "s2", "s3"))),
+        ("Haircut коммерческих каналов 10% / 25%", *(f"{fmt_ru(sens_hc[sc]['0.10']['npv_3y_mln'], 1)} / {fmt_ru(sens_hc[sc]['0.25']['npv_3y_mln'], 1)}" for sc in ("s1", "s2", "s3"))),
+        ("Стресс: ОТА 0,12, допр. ×0,50 (ΔGRI=0)", fmt_ru(sens_comm["s1"]["npv_3y_mln"], 1), fmt_ru(sens_comm["s2"]["npv_3y_mln"], 1), fmt_ru(sens_comm["s3"]["npv_3y_mln"], 1)),
+        ("ΔGRIBE (базовый профиль)", _be_cell(be_base["s1"]), _be_cell(be_base["s2"]), _be_cell(be_base["s3"])),
+        ("ΔGRIBE (пессимистичный профиль)", f"+{fmt_ru(be_pess['s1']['breakeven_delta_gri_pp'], 2)} п.п.", f"+{fmt_ru(be_pess['s2']['breakeven_delta_gri_pp'], 2)} п.п.", f"+{fmt_ru(be_pess['s3']['breakeven_delta_gri_pp'], 2)} п.п."),
     ]
-    for j, h in enumerate(t7_headers):
+    add_table_caption(7, "Чувствительность 3-летнего NPV (млн руб., r = 18%) и точка безубыточности ΔGRIBE")
+    t_sens = doc.add_table(rows=len(t7_rows) + 1, cols=4)
+    for j, h in enumerate(["Фактор / стресс-кейс", "С1: IT Core", "С2: Hospitality", "С3: Synergy"]):
         style_cell(t_sens.rows[0].cells[j], h, bold=True, size=10.0, align=WD_ALIGN_PARAGRAPH.CENTER)
-    t_sens_rows = []
-    for sc_key, sc_label in (
-        ("s1", "С1: IT Core"),
-        ("s2", "С2: Hospitality"),
-        ("s3", "С3: Synergy"),
-    ):
-        t_sens_rows.append(
-            (
-                sc_label,
-                f"{fmt_ru(_lookup_sens_gri_labor(recs_gl, sc_key, 0.0, 1.0), 1)} / {fmt_ru(_lookup_sens_gri_labor(recs_gl, sc_key, 2.0, 1.0), 1)}",
-                f"{fmt_ru(_lookup_sens_gri_alpha(recs_ga, sc_key, 0.0, 0.50), 1)} / {fmt_ru(_lookup_sens_gri_alpha(recs_ga, sc_key, 1.0, 0.50), 1)}",
-                f"{fmt_ru(_lookup_sens_gri_labor(recs_gl, sc_key, 0.0, 0.25), 1)} / {fmt_ru(_lookup_sens_gri_labor(recs_gl, sc_key, 0.0, 0.50), 1)}",
-                f"{fmt_ru(sens_hc[sc_key]['0.10']['npv_3y_mln'], 1)} / {fmt_ru(sens_hc[sc_key]['0.25']['npv_3y_mln'], 1)}",
-                f"{fmt_ru(be_base[sc_key]['breakeven_delta_gri_pp'], 2)} / {fmt_ru(be_pess[sc_key]['breakeven_delta_gri_pp'], 2)}",
-            )
-        )
-    for i, rdata in enumerate(t_sens_rows, start=1):
+    for i, rdata in enumerate(t7_rows, start=1):
         for j, val in enumerate(rdata):
             style_cell(t_sens.rows[i].cells[j], val, size=10.0, align=WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER)
-    style_table_gost(t_sens, [28.0, 28.0, 29.0, 29.0, 28.0, 28.0])
+    style_table_gost(t_sens, [72.0, 32.0, 33.0, 33.0])
+    _tighten_table_vertical_padding(t_sens, 30)
 
     p_body(
-        f"Примечание к Таблице 7: снижение автономности αAI = 0,50 (при ΔGRI = 0 / +1,0 п.п.) и ограничение klab заметнее "
-        f"влияют на капиталоемкие С2–С3; по региональному масштабированию (kRU = 0,25 / 0,75 при базовых ΔGRI и klab = 1,0) "
-        f"NPV С1 лежит в диапазоне {fmt_ru(sens['s1']['0.25']['0.18']['npv_3y_mln'], 1)}–{fmt_ru(sens['s1']['0.75']['0.18']['npv_3y_mln'], 1)} "
-        f"млн руб. (С2: {fmt_ru(sens['s2']['0.25']['0.18']['npv_3y_mln'], 1)}–{fmt_ru(sens['s2']['0.75']['0.18']['npv_3y_mln'], 1)} млн руб.), "
-        f"а при полном обнулении кадровой экономии (klab = 0) точка безубыточности ΔGRIBE составляет "
-        f"{fmt_ru(be_zero_lab['s1']['breakeven_delta_gri_pp'], 2)} / {fmt_ru(be_zero_lab['s2']['breakeven_delta_gri_pp'], 2)} / "
-        f"{fmt_ru(be_zero_lab['s3']['breakeven_delta_gri_pp'], 2)} п.п. (С1–С3)."
+        f"Примечание к Таблицам 6–7: при kRU = 0,25 / 0,75 NPV С1 равен {fmt_ru(sens['s1']['0.25']['0.18']['npv_3y_mln'], 1)}–"
+        f"{fmt_ru(sens['s1']['0.75']['0.18']['npv_3y_mln'], 1)} млн (С2: {fmt_ru(sens['s2']['0.25']['0.18']['npv_3y_mln'], 1)}–"
+        f"{fmt_ru(sens['s2']['0.75']['0.18']['npv_3y_mln'], 1)} млн). При klab = 0 в базовом профиле (ΔGRI = 0) С1 сохраняет NPV "
+        f"+{fmt_ru(be_zero_lab_base['s1']['npv_at_zero_delta_gri_mln'], 1)} млн (ΔGRIBE не требуется; С2 {fmt_ru(be_zero_lab_base['s2']['npv_at_zero_delta_gri_mln'], 1)}, "
+        f"С3 {fmt_ru(be_zero_lab_base['s3']['npv_at_zero_delta_gri_mln'], 1)}), а в пессимистичном профиле (klab = 0) ΔGRIBE равна "
+        f"{fmt_ru(be_zero_lab_pess['s1']['breakeven_delta_gri_pp'], 2)} / {fmt_ru(be_zero_lab_pess['s2']['breakeven_delta_gri_pp'], 2)} / "
+        f"{fmt_ru(be_zero_lab_pess['s3']['breakeven_delta_gri_pp'], 2)} п.п. "
+        f"При pdetect = 0,25 NPV С2 падает до +{fmt_ru(sens_pd['s2']['0.25']['npv_3y_mln'], 1)} млн (почти в ноль), а совместный стресс "
+        f"(ОТА 0,12 и допродажи ×0,50 при ΔGRI = 0) оставляет С1 +{fmt_ru(sens_comm['s1']['npv_3y_mln'], 1)} млн и обнуляет С2–С3 "
+        f"({fmt_ru(sens_comm['s2']['npv_3y_mln'], 1)} и {fmt_ru(sens_comm['s3']['npv_3y_mln'], 1)} млн), что численно обосновывает старт с ядра С1. "
+        f"Стрессы pdetect = 0,25 и kRU = 0,25 практически эквивалентны — оба вдвое уменьшают репутационный эффект (разница "
+        f"{fmt_ru(sens_pd['s1']['0.25']['npv_3y_mln'], 1)} против {fmt_ru(sens['s1']['0.25']['0.18']['npv_3y_mln'], 1)} в С1 и "
+        f"{fmt_ru(sens_pd['s2']['0.25']['npv_3y_mln'], 1)} против {fmt_ru(sens['s2']['0.25']['0.18']['npv_3y_mln'], 1)} млн в С2 "
+        f"вызвана нелинейностью лог-лог функции (4) и округлением).",
+        space_after=0.6,
     )
 
     add_heading_2(
         "3.5. Ограничения исследования и направления дальнейшей работы",
         bookmark_name="ch3_5",
         bookmark_id=115,
-        space_before=3,
-        space_after=1.5,
+        space_before=2.0,
+        space_after=1.0,
     )
     p_body(
-        "1. Проектные и экспертные допущения в отсутствие полевых логов: до старта пилота Cosmos параметры диалоговой "
-        "нагрузки (6×3,5), доля вовлечения гостей (adoption = 35%), автономность (αAI = 0,65), поправка пересечения "
-        "коммерческих каналов (overlap_haircut = 15%) и веса GFS (0,50/0,50) зафиксированы как проектные допущения и "
-        "подлежат калибровке на фактических телеметрических логах. "
-        "2. Ограничения валидации классификатора: слепой hold-out (N = 75) является синтетическим и одноразметчиковым "
-        "(Cohen's κ = Н/Д); выявленные 44 промаха замороженного CRI v2 на перефразировках, сарказме и сленге подтверждают "
-        "необходимость дообучения семантического маршрутизатора (RuBERT/LLM) на реальных диалогах и добавления жесткого "
-        "детерминированного SLA-оверрайда по числу повторов и времени ожидания. "
-        "3. Финансовые риски и полевая апробация: в пессимистичной полосе (при падении adoption до 25%, klabor = 0,50 "
-        "и haircut = 25%) капиталоемкие Сценарии 2–3 уходят в отрицательный NPV, что делает приоритетным поэтапный старт "
-        "с ядра IT Core (Сценарий 1) и проверку каузального прироста RevPAR методом синтетического контроля (SCM). "
-        "4. Нормативная и источниковая сверка: перед промышленным запуском автор проводит контрольную сверку полных "
-        "текстов ПП РФ № 1912, Приказа РКН № 140 и первоисточника кейса Cosmopolitan Rose."
+        "1) Проектные допущения без полевых логов: до пилота параметры нагрузки (6×3,5), adoption = 35%, αAI = 0,65, "
+        f"overlap_haircut = 15%, веса GFS и оценка номерной выручки по фонду конца года ({fmt_ru(base['base_room_revenue_mln'] / 1000.0, 2)} млрд руб.) подлежат калибровке по фактической телеметрии.",
+        space_after=0.4,
+    )
+    p_body(
+        "2) Ограничения валидации классификатора: отложенный hold-out (N = 75) сгенерирован и размечен изолированным субагентом ИИ "
+        "(Cohen's κ = Н/Д); так как dev-100 и hold-out-75 созданы в схожем синтетическом контуре, преимущество TF-IDF+LR+метаданные "
+        "частично объясняется общим стилем лексики и использованием признаков phase/repeat/wait/vip. Результаты CRI v2 заморожены, "
+        "а жёсткий SLA-оверрайд (HO-063/064) планируется в версии CRI v2.1 с проверкой на новом наборе.",
+        space_after=0.4,
+    )
+    p_body(
+        f"3) Финансовые риски: в пессимистичной полосе в отрицательный NPV уходят все три сценария, включая ядро IT Core С1 "
+        f"({fmt_ru(s1['assumption_band']['pessimistic']['npv_3y_mln'], 0)} млн руб.) наряду с С2–С3 ({fmt_ru(s2['assumption_band']['pessimistic']['npv_3y_mln'], 0)} "
+        f"и {fmt_ru(s3['assumption_band']['pessimistic']['npv_3y_mln'], 0)} млн руб.), что требует поэтапного Stage-Gate старта с С1 и оценки RevPAR методом SCM.",
+        space_after=0.4,
+    )
+    p_body(
+        "4) Юридическая детализация перед промзапуском: реквизиты ПП РФ № 1912 (вст. 01.03.2026), Приказа РКН № 140 "
+        "(Минюст № 83110) и кейса Rose (24.08.2018) сверены; локальные акты по 152-ФЗ/РКН № 140 оформляются на этапе 0 пилота.",
+        space_after=0.0,
     )
 
     # ==========================================================================
@@ -1519,19 +1564,22 @@ def build_document(
     p_body(
         f"1. Путь гостя CJM формализован в нотации MDP с эвристической политикой πCRI на этапе MVP и индексами CRI v2 / GFS "
         f"(0,50·max + 0,50·mean). Функциональный тест правил ({cjm['dataset_size']} диалогов) подтвердил {fmt_ru(cjm['zone_accuracy_v2_pct'], 0)}% "
-        f"точности правил при задержке CPU p50 = {fmt_ru(cjm['latency_ms']['p50'], 2)} мс, а слепой синтетический hold-out ({ho['dataset_size']} "
-        f"кейсов) зафиксировал 0/10 ложных VIP-эскалаций и обосновал переход Фазы 1 к семантической классификации.",
+        f"точности при p50 = {fmt_ru(cjm['latency_ms']['p50'], 2)} мс CPU (на одной машине), а отложенный синтетический hold-out ({ho['dataset_size']} кейсов) выявил "
+        f"recall аварий CRI v2 {fmt_ru(ho_v2['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_v2['emergency_recall_wilson_95'])} ({ho_v2['emergency_caught']}/17) "
+        f"против {fmt_ru(ho_lr['emergency_recall_pct'], 1)}% {fmt_ci_ru(ho_lr['emergency_recall_wilson_95'])} ({ho_lr['emergency_caught']}/17) у TF-IDF+LR+метаданные "
+        f"(точность зон {fmt_ru(ho_v2['zone_accuracy_pct'], 1)}% против {fmt_ru(ho_lr['zone_accuracy_pct'], 1)}%; Зона 2: {ho_v2['confusion_matrix'][1][1]}/{sum(ho_v2['confusion_matrix'][1])}); 0/10 VIP FP отражает низкую "
+        f"чувствительность правил и обосновывает переход Фазы 1 к семантической классификации и проверке CRI v2.1 на новом наборе.",
         space_after=0.5,
     )
     p_body(
         f"2. Спроектирована событийная микросервисная архитектура с двухуровневым LLM-контуром (GigaChat + Qwen 2.5 AWQ Apache 2.0 "
-        f"под vLLM и FSM-декодированием), шлюзом Transactional Outbox (1С OData v3, Opera FIAS PI/PS; 0 дублей) и слоем Guardrails "
+        f"под vLLM и FSM-декодированием), шлюзом Transactional Outbox (0 дублей на имитации PMS 1С OData v3 и Opera FIAS PI/PS) и слоем Guardrails "
         f"({gp['passed_cases']}/{gp['total_cases']} тестов валидации).",
         space_after=0.5,
     )
     p_body(
         f"3. Выстроен нормативный комплаенс РФ (152/323-ФЗ, проектирование без обработки биометрических ПДн по 572-ФЗ, Приказ РКН № 140, "
-        f"ПП РФ № 1912, 402-ФЗ, ФСТЭК № 21) с санитизацией врачебной тайны, RoomSessionFlush и Edge CV (0 Б на диск, TTL < {int(cv['max_frame_lifetime_threshold_ms'])} мс).",
+        f"ПП РФ № 1912, 402-ФЗ, ФСТЭК № 21) с санитизацией врачебной тайны, RoomSessionFlush и Edge CV (на синтетических кадрах в RAM: 0 Б на диск, TTL ≤ {fmt_ru(cv['max_frame_lifetime_ms'], 2)} мс < {int(cv['max_frame_lifetime_threshold_ms'])} мс).",
         space_after=0.5,
     )
     p_body(
@@ -1561,10 +1609,11 @@ def build_document(
     # Сначала разрешаем ссылки в Приложении А, чтобы список источников содержал полный 1..N порядок.
     appendix_p1 = cites.resolve_text(
         "1. Программный прототип Cosmos Hospitality Hub MVP реализован в виде воспроизводимого Python/FastAPI "
-        "приложения (модули cjm_engine.py, evaluate_holdout.py, privacy.py, guardrails.py, pms_hub.py, edge_cv_queue.py, "
-        "finance_model.py). Прототип включает: (а) движок CRI v2 + GFS; (б) шлюз Redaction Gateway и RoomSessionFlush; "
-        "(в) валидатор заказов Pydantic с блокировкой ценовых подмен и аллергенов; (г) Transactional Outbox для 1С OData v3 "
-        "и Opera FIAS PI/PS; (д) оперативную видеоаналитику очередей в /dev/shm. Сводный снимок прогона показан на Рисунке 4."
+        "приложения (cjm_engine.py, evaluate_holdout.py, privacy.py, guardrails.py, pms_hub.py, edge_cv_queue.py, "
+        "finance_model.py). Включены: (а) CRI v2 + GFS; (б) Redaction Gateway и RoomSessionFlush; "
+        "(в) Guardrails Pydantic с блокировкой ценовых подмен и аллергенов; (г) Outbox на имитации PMS (1С OData v3, "
+        "Opera FIAS PI/PS); (д) подсчёт силуэтов очередей на синтетических кадрах в RAM /dev/shm (без YOLO; задержки "
+        "измерены на одной рабочей машине). Сводный снимок показан на Рисунке 4."
     )
     appendix_p2 = cites.resolve_text(
         "2. Методика планируемой полевой апробации: для Фазы 1 (Cosmos Smart Семеновская и Cosmos Collection "
@@ -1591,7 +1640,7 @@ def build_document(
         FIGURES_DIR / "fig5_mvp_dashboard.png",
         4,
         "Снимок верифицированного прогона прототипа Cosmos Hospitality Hub MVP",
-        width_mm=158.0,
+        width_mm=152.0,
     )
     add_p(appendix_p2, align=WD_ALIGN_PARAGRAPH.JUSTIFY, size=12.0, space_before=0.0, space_after=1.5, indent=12.5)
     p_repo = add_p(
