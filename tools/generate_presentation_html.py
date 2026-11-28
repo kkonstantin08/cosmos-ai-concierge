@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
 METRICS_PATH = ROOT_DIR / "mvp" / "artifacts" / "metrics_summary.json"
 OUTPUT_HTML_PATH = ROOT_DIR / "presentation.html"
 GITHUB_REPO_URL = "https://github.com/kkonstantin08/cosmos-ai-concierge"

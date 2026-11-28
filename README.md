@@ -3,9 +3,16 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/kkonstantin08/cosmos-ai-concierge/actions/workflows/ci.yml"><img src="https://github.com/kkonstantin08/cosmos-ai-concierge/actions/workflows/ci.yml/badge.svg" alt="CI Verification"></a>
+  <a href="https://github.com/kkonstantin08/cosmos-ai-concierge/releases/tag/v1.1.0"><img src="https://img.shields.io/badge/release-v1.1.0-C2411C" alt="Release v1.1.0"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-181715" alt="MIT License"></a>
+</p>
+
+<p align="center">
   <a href="https://kkonstantin08.github.io/cosmos-ai-concierge/"><strong>Интерактивная веб-презентация</strong></a> /
-  <a href="./Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf">Научная работа (PDF, 15 стр.)</a> /
-  <a href="./Презентация_ИИ_Консьерж_Cosmos_2026.pptx">Презентация (PPTX, 10 слайдов)</a> /
+  <a href="./deliverables/Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf">Научная работа (PDF, 15 стр.)</a> /
+  <a href="./deliverables/Презентация_ИИ_Консьерж_Cosmos_2026.pptx">Презентация (PPTX, 10 слайдов)</a> /
+  <a href="https://github.com/kkonstantin08/cosmos-ai-concierge/releases/tag/v1.1.0">Релиз v1.1.0</a> /
   <a href="https://github.com/kkonstantin08/cosmos-ai-concierge/releases/tag/cri-v2-frozen">Тег cri-v2-frozen</a>
 </p>
 
@@ -69,7 +76,7 @@
 ## Быстрый старт и проверка
 
 ```bash
-# 1. Клонировать репозиторий и установить зависимости
+# 1. Клонировать репозиторий и установить зафиксированные зависимости (установка через requirements.txt)
 git clone https://github.com/kkonstantin08/cosmos-ai-concierge.git
 cd cosmos-ai-concierge
 pip install -r requirements.txt
@@ -86,8 +93,8 @@ python3 -m mvp.generate_charts
 uvicorn mvp.app:app --host 127.0.0.1 --port 8000
 ```
 
-После запуска стенд доступен по адресу `http://127.0.0.1:8000` (интерфейс написан в [`mvp/static/index.html`](./mvp/static/index.html)).  
-Полный текст конкурсной работы и слайды также можно воспроизвести из исходников: [`generate_full_docx.py`](./generate_full_docx.py), [`export_pdf.py`](./export_pdf.py), [`generate_pptx.py`](./generate_pptx.py) и [`generate_presentation_html.py`](./generate_presentation_html.py).
+После запуска стенд доступен по адресу `http://127.0.0.1:8000` (интерфейс написан в [`mvp/static/index.html`](./mvp/static/index.html); установка зависимостей выполняется через [`requirements.txt`](./requirements.txt)).  
+Полный текст конкурсной работы и слайды также можно воспроизвести из исходников в [`tools/`](./tools): [`tools/generate_full_docx.py`](./tools/generate_full_docx.py), [`tools/export_pdf.py`](./tools/export_pdf.py), [`tools/generate_pptx.py`](./tools/generate_pptx.py) и [`tools/generate_presentation_html.py`](./tools/generate_presentation_html.py) (процесс описан в [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md)).
 
 ---
 
@@ -116,22 +123,25 @@ uvicorn mvp.app:app --host 127.0.0.1 --port 8000
 ```text
 cosmos-ai-concierge/
 ├── assets/readme/                 # Проектно-нативные SVG-схемы (hero.svg, pipeline.svg)
-├── docs/superpowers/              # Спецификации и планы инженерной переработки проекта
+├── deliverables/                  # Финальные файлы работы и презентации (.docx, .pdf, .pptx; продублированы в Release v1.1.0)
+│   ├── Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.{docx,pdf}
+│   └── Презентация_ИИ_Консьерж_Cosmos_2026.pptx
+├── docs/DEVELOPMENT.md            # Порядок воспроизведения расчётов, пересборки документов и заморозки cri-v2-frozen
 ├── mvp/                           # Открытый MVP-прототип: CRI v2, hold-out, Privacy, Guardrails, PMS Hub, Edge CV, USALI 12th
 │   ├── artifacts/                 # metrics_summary.json и 5 графиков 300 dpi (без временных .db)
 │   ├── data/                      # hotel_dialogues_100.json, holdout_dialogues.json, holdout_annotation_guide.md
 │   └── static/                    # Веб-PWA и панель дежурного менеджера
+├── tools/                         # Генераторы отчёта, слайдов и интерактивного HTML из metrics_summary.json
 ├── tests/                         # Полный набор из 133 автотестов (unit, FastAPI/SQLite, CV, финансы, PDF/DOCX/PPTX/HTML)
 ├── .github/workflows/             # CI-верификация pytest -W error и деплой веб-презентации на Pages
-├── Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.{docx,pdf}
-├── Презентация_ИИ_Консьерж_Cosmos_2026.pptx
 ├── presentation.html              # Интерактивная HTML-презентация для защиты (https://kkonstantin08.github.io/cosmos-ai-concierge/)
-├── requirements.txt
+├── pyproject.toml                 # Метаданные проекта (v1.1.0, pytest)
+├── requirements.txt               # Зафиксированные версии зависимостей (pip install -r requirements.txt)
 └── README.md
 ```
 
 **Честные ограничения (Scope & Boundaries):**
-- Открытый MVP — это локальный программный стенд на SQLite **на имитации PMS (`1C OData v3` / `OPERA FIAS`)**, детерминированном русскоязычном ABSA-анализаторе и **синтетических кадрах в ОЗУ (без YOLO в MVP; замеры задержек выполнены на одной рабочей машине)**; подключение к продуктовому контуру Cosmos Hotel Group и аренда кластера `12× NVIDIA L40S` запланированы на этапы 0–2 дорожной карты (18 месяцев).
+- Открытый MVP — это локальный программный стенд на SQLite **на имитации PMS (`1C OData v3` / `OPERA FIAS`)**, детерминированном русскоязычном ABSA-анализаторе и **синтетических кадрах в ОЗУ (без YOLO в MVP; замеры задержек выполнены на одной рабочей машине)**; подключение к продуктовому контуру Cosmos Hotel Group и аренда кластера `12× NVIDIA L40S` запланированы на этапы 0–2 дорожной карты (18 месяцев). Диагностические эндпоинты `/api/pms/mock-outage` и `/api/outbox/process` открыты без авторизации и предназначены только для локального демо (**не для публичного хостинга**).
 - Отложенный hold-out (`N = 75`) после тега `cri-v2-frozen` по регламенту генерации сформирован и размечен изолированным субагентом ИИ без доступа к `CRI` и `dev-100` (`κ = Н/Д`); поскольку `dev-100` и `hold-out-75` созданы в схожем синтетическом пайплайне, а бейзлайн `TF-IDF + LR + метаданные CRI` использует структурные поля (`phase, repeat_count, wait_minutes, vip_prior`), его преимущество объясняется лексикой аварий (`88,2% vs 29,4%`), общим стилем синтетики и метаданными для Зоны 3. Результаты `CRI v2` сохранены неизменными, а SLA-оверрайд (`HO-063/064`) запланирован в версии `CRI v2.1` на новом наборе вместе с калибровкой `RuBERT/LLM` на реальных логах.
 - Полевая причинно-следственная оценка прироста `RevPAR` и `GRI` методом синтетического контроля (SCM) описана исключительно как **методика предстоящего пилота** Фазы 1 (Cosmos Smart Семеновская 120 н. и Cosmos Collection Изумрудный Лес 143 н.).
 
