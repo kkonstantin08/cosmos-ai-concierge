@@ -940,7 +940,7 @@ def build_slide_8(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
             f"CAPEX: {fmt_ru(s2['capex_mln'], 2)} млн • OPEX: {fmt_ru(s2['opex_mln'], 2)} млн ₽/год • −{fmt_ru(hvac['co2_total_tons'], 0)} т CO₂\n"
             f"Окупаемость: {fmt_ru(s2['payback_calendar_months'], 1)} {fmt_payback_band_ru(s2['assumption_band'])} мес. • IRR: {fmt_ru(s2['irr_annual_pct'], 1)}% {fmt_irr_band_ru(s2['assumption_band'])}\n"
             f"NPV: {fmt_band_int_ru(s2['assumption_band'])} млн (база {fmt_ru(s2['npv_3y_mln'], 1)})\n"
-            f"p_detect=0,25: +{fmt_ru(sens_pd['s2']['0.25']['npv_3y_mln'], 1)} ≈ k_RU = 0,25 ({fmt_ru(sens_s2_kru['npv_3y_mln'], 1)}) • Стресс: {fmt_ru(sens_comm['s2']['npv_3y_mln'], 1)}",
+            f"p_detect=0,25: +{fmt_ru(sens_pd['s2']['0.25']['npv_3y_mln'], 1)} ≈ k_RU = 0,25 ({fmt_ru(sens_s2_kru['npv_3y_mln'], 1)}) • Комб. стресс: {fmt_ru(sens_comm['s2']['npv_3y_mln'], 1)}",
             COLOR_GOLD,
         ),
         (

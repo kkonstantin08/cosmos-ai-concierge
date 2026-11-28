@@ -1299,7 +1299,7 @@ def test_pptx_structure_media_fonts_formula_and_metrics() -> None:
         assert req7 in slide7_txt, f"На Слайде 7 .pptx отсутствует элемент: {req7!r}"
 
     slide8_txt = _slide_text(slides[7][1])
-    for req8 in ("66,6 FTE", "остаток штата 269", "0,74", "15%", "24,18", "4,32", "4,5 года", "29,5", "Рисунок 3", "122,8", "9,8", "≈ k_RU = 0,25 (9,7)", "10,6", "−13", "NPV > 0 уже при ΔGRI = 0"):
+    for req8 in ("66,6 FTE", "остаток штата 269", "0,74", "15%", "24,18", "4,32", "4,5 года", "29,5", "Рисунок 3", "122,8", "9,8", "≈ k_RU = 0,25 (9,7) • Комб. стресс:", "10,6", "−13", "NPV > 0 уже при ΔGRI = 0"):
         assert req8 in slide8_txt, f"На Слайде 8 .pptx отсутствует элемент: {req8!r}"
 
     assert "29,4%" in slide10_txt and "88,2%" in slide10_txt and "CRI v2.1" in slide10_txt and "остаток штата 269" in slide10_txt
@@ -1395,7 +1395,7 @@ def test_html_presentation_structure_figures_cri_and_metrics() -> None:
         "одной машине",
         "нормативным контуром",
         "отложенный hold-out",
-        "≈ k RU = 0,25 (9,7)",
+        "≈ k RU = 0,25 (9,7) • Комб. стресс:",
     ):
         assert req_review in plain_html, f"В presentation.html отсутствует обязательный элемент: {req_review!r}"
 
