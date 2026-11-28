@@ -40,6 +40,8 @@ python3 tools/generate_pptx.py
 python3 tools/generate_presentation_html.py
 ```
 
+Готовые верифицированные PDF/DOCX/PPTX уже лежат в `deliverables/`; пересборка нужна только при изменении текста или исходных данных.
+
 ## 3. Замороженный контур `cri-v2-frozen`
 
 - Тег `cri-v2-frozen` (коммит `2c556e5`) фиксирует правила `CRI v2` и корпус `mvp/data/` до оценки на отложенном `hold-out`.
