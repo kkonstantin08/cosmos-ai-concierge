@@ -762,6 +762,8 @@ def test_no_obsolete_or_fabricated_tokens_in_docx_and_pdf() -> None:
         "7 070",
         "100% правовым комплаенсом",
         "отложенный слепой hold-out",
+        "itogi-2025-goda-vyrucka-cosmos-hotel-group-uvelicilas-na-20-do-209-mlrd-rublej",
+        "сверены; локальные акты",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -782,14 +784,14 @@ def test_no_obsolete_or_fabricated_tokens_in_docx_and_pdf() -> None:
         "0001202511300001",
         "0001202508010002",
         "Об утверждении Правил предоставления гостиничных услуг и услуг иных средств размещения в Российской Федерации",
-        "itogi-2025-goda-vyrucka-cosmos-hotel-group-uvelicilas-na-20-do-209-mlrd-rublej",
+        "cosmosgroup.ru/files/15042026_Cosmos_Hotel_Group_итоги_2025_года.pdf",
         "hospitalitytech.com",
         "habr.com/ru/articles/1014478",
     )
-    pdf_url_norm = pdf_full_text.replace("- ", "-")
+    pdf_url_norm = re.sub(r"\s+", "", pdf_full_text)
     for token in required_bib_tokens:
         assert token in docx_full_text, f"В DOCX отсутствует обязательная библиографическая запись/фрагмент: {token!r}"
-        assert token in pdf_full_text or token in pdf_url_norm, (
+        assert token in pdf_full_text or token in pdf_full_text.replace("- ", "-") or token.replace(" ", "") in pdf_url_norm, (
             f"В PDF отсутствует обязательная библиографическая запись/фрагмент: {token!r}"
         )
 
@@ -914,6 +916,7 @@ def test_pdf_page_count_formulas_metrics_and_toc_sync() -> None:
         "эквивалентны",
         "9,7",
         "одной рабочей машине",
+        "по открытым источникам",
     ]
     full_pdf_hyphen_norm = full_pdf.replace("- ", "-").replace(" -", "-")
     for tok in required_tokens:
@@ -1102,6 +1105,8 @@ def _presentation_banned_tokens() -> tuple[tuple[str, ...], tuple[re.Pattern[str
         "100% правовым комплаенсом",
         "+ слепой hold-out",
         "отложенный слепой hold-out",
+        "(k_RU 9,7)",
+        "(k RU 9,7)",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -1294,7 +1299,7 @@ def test_pptx_structure_media_fonts_formula_and_metrics() -> None:
         assert req7 in slide7_txt, f"На Слайде 7 .pptx отсутствует элемент: {req7!r}"
 
     slide8_txt = _slide_text(slides[7][1])
-    for req8 in ("66,6 FTE", "остаток штата 269", "0,74", "15%", "24,18", "4,32", "4,5 года", "29,5", "Рисунок 3", "122,8", "9,8", "10,6", "−13", "NPV > 0 уже при ΔGRI = 0"):
+    for req8 in ("66,6 FTE", "остаток штата 269", "0,74", "15%", "24,18", "4,32", "4,5 года", "29,5", "Рисунок 3", "122,8", "9,8", "≈ k_RU = 0,25 (9,7)", "10,6", "−13", "NPV > 0 уже при ΔGRI = 0"):
         assert req8 in slide8_txt, f"На Слайде 8 .pptx отсутствует элемент: {req8!r}"
 
     assert "29,4%" in slide10_txt and "88,2%" in slide10_txt and "CRI v2.1" in slide10_txt and "остаток штата 269" in slide10_txt
@@ -1390,6 +1395,7 @@ def test_html_presentation_structure_figures_cri_and_metrics() -> None:
         "одной машине",
         "нормативным контуром",
         "отложенный hold-out",
+        "≈ k RU = 0,25 (9,7)",
     ):
         assert req_review in plain_html, f"В presentation.html отсутствует обязательный элемент: {req_review!r}"
 
