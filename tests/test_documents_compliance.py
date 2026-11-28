@@ -7,6 +7,8 @@ import html as html_lib
 import json
 import logging
 import re
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -18,9 +20,11 @@ import pytest
 logging.getLogger("pypdf").setLevel(logging.ERROR)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-DOCX_PATH = ROOT_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.docx"
-PDF_PATH = ROOT_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf"
-PPTX_PATH = ROOT_DIR / "Презентация_ИИ_Консьерж_Cosmos_2026.pptx"
+DELIVERABLES_DIR = ROOT_DIR / "deliverables"
+TOOLS_DIR = ROOT_DIR / "tools"
+DOCX_PATH = DELIVERABLES_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.docx"
+PDF_PATH = DELIVERABLES_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf"
+PPTX_PATH = DELIVERABLES_DIR / "Презентация_ИИ_Консьерж_Cosmos_2026.pptx"
 HTML_PATH = ROOT_DIR / "presentation.html"
 METRICS_PATH = ROOT_DIR / "mvp" / "artifacts" / "metrics_summary.json"
 FIGURES_DIR = ROOT_DIR / "mvp" / "artifacts" / "figures"
@@ -1433,24 +1437,42 @@ def test_root_directory_is_clean_from_temporary_junk() -> None:
         "test_math_out.png",
         "test_table_styling.docx",
         "test_tighten.docx",
+        "generate_full_docx.py",
+        "generate_pptx.py",
+        "generate_presentation_html.py",
+        "doc_builder_helpers.py",
+        "export_pdf.py",
+        "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.docx",
+        "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf",
+        "Презентация_ИИ_Консьерж_Cosmos_2026.pptx",
     )
     for name in forbidden_exact:
-        assert not (ROOT_DIR / name).exists(), f"В корневой директории остался временный файл: {name}"
+        assert not (ROOT_DIR / name).exists(), f"В корневой директории остался лишний/временный файл: {name}"
 
     root_test_scripts = [p.name for p in ROOT_DIR.glob("test_*.py")]
     assert not root_test_scripts, f"В корневой директории остались временные скрипты: {root_test_scripts}"
     assert not (ROOT_DIR / "tmp").exists(), "В корневой директории осталась временная папка tmp/"
+    assert not (ROOT_DIR / "docs" / "superpowers").exists(), "Служебная папка docs/superpowers не должна присутствовать в main"
 
 
 def test_github_repo_config_and_sensitive_exclusions() -> None:
-    """Проверяет наличие конфигов репозитория и исключение личных/черновых файлов в .gitignore."""
+    """Проверяет наличие конфигов репозитория, перенос скриптов в tools/, версии 1.1.0 и исключения в .gitignore."""
     for fname in (
         ".gitignore",
         "LICENSE",
         "requirements.txt",
         "pyproject.toml",
+        "docs/DEVELOPMENT.md",
         ".github/workflows/ci.yml",
         ".github/workflows/pages.yml",
+        "tools/generate_full_docx.py",
+        "tools/generate_pptx.py",
+        "tools/generate_presentation_html.py",
+        "tools/doc_builder_helpers.py",
+        "tools/export_pdf.py",
+        "deliverables/Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.docx",
+        "deliverables/Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf",
+        "deliverables/Презентация_ИИ_Консьерж_Cosmos_2026.pptx",
     ):
         assert (ROOT_DIR / fname).is_file(), f"Отсутствует файл репозитория: {fname}"
 
@@ -1460,10 +1482,56 @@ def test_github_repo_config_and_sensitive_exclusions() -> None:
         ".agents/",
         "docs/research/",
         "docs/architecture/",
+        "docs/superpowers/",
+        ".worktrees/",
         "mvp/artifacts/*.db",
         "__pycache__/",
     ):
         assert excluded in gitignore, f"В .gitignore отсутствует критическое исключение: {excluded!r}"
+
+    pyproject = (ROOT_DIR / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'version = "1.1.0"' in pyproject, "В pyproject.toml ожидается version = \"1.1.0\""
+    assert 'requires-python = ">=3.12"' in pyproject, "В pyproject.toml ожидается requires-python = \">=3.12\""
+
+    reqs = [
+        ln.strip()
+        for ln in (ROOT_DIR / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
+    assert reqs, "requirements.txt не должен быть пустым"
+    for req_line in reqs:
+        assert "==" in req_line and ">=" not in req_line, (
+            f"Зависимость в requirements.txt должна быть зафиксирована через ==: {req_line!r}"
+        )
+
+    probe = (
+        "import json, sys; from pathlib import Path; "
+        "sys.path.insert(0, str(Path('tools').resolve())); "
+        "import generate_full_docx, generate_pptx, generate_presentation_html, export_pdf; "
+        "print(json.dumps({"
+        "'docx': str(generate_full_docx.OUTPUT_DOCX), "
+        "'pdf': str(generate_full_docx.OUTPUT_PDF), "
+        "'pptx': str(generate_pptx.OUTPUT_PATH), "
+        "'html': str(generate_presentation_html.OUTPUT_HTML_PATH), "
+        "'export_docx': str(export_pdf.DEFAULT_DOCX), "
+        "'export_pdf': str(export_pdf.DEFAULT_PDF)"
+        "}))"
+    )
+    res = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=str(ROOT_DIR),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0, f"Ошибка импорта tools/*: stdout={res.stdout!r}, stderr={res.stderr!r}"
+    paths = json.loads(res.stdout)
+    assert Path(paths["docx"]) == DOCX_PATH
+    assert Path(paths["pdf"]) == PDF_PATH
+    assert Path(paths["pptx"]) == PPTX_PATH
+    assert Path(paths["html"]) == HTML_PATH
+    assert Path(paths["export_docx"]) == DOCX_PATH
+    assert Path(paths["export_pdf"]) == PDF_PATH
 
 
 def test_readme_and_svg_assets_valid_and_sync_with_metrics() -> None:
@@ -1490,6 +1558,19 @@ def test_readme_and_svg_assets_valid_and_sync_with_metrics() -> None:
     assert "holdout_dialogues.json" in readme
     assert "holdout_dataset_75.json" not in readme
     assert "v1.0.0" not in readme
+    assert "docs/superpowers/" not in readme
+    for req_readme in (
+        "actions/workflows/ci.yml/badge.svg",
+        "./deliverables/Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf",
+        "./deliverables/Презентация_ИИ_Консьерж_Cosmos_2026.pptx",
+        "tools/",
+        "docs/DEVELOPMENT.md",
+        "/api/pms/mock-outage",
+        "/api/outbox/process",
+        "не для публичного хостинга",
+        "v1.1.0",
+    ):
+        assert req_readme in readme, f"В README.md отсутствует обязательный элемент: {req_readme!r}"
     for _, fname, _ in EXPECTED_FIGURES:
         assert f"mvp/artifacts/figures/{fname}" in readme, f"README.md не встраивает {fname}"
 

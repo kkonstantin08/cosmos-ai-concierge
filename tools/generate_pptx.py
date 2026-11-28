@@ -24,10 +24,11 @@ from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DELIVERABLES_DIR = ROOT_DIR / "deliverables"
 METRICS_PATH = ROOT_DIR / "mvp" / "artifacts" / "metrics_summary.json"
 FIGURES_DIR = ROOT_DIR / "mvp" / "artifacts" / "figures"
-OUTPUT_PATH = ROOT_DIR / "Презентация_ИИ_Консьерж_Cosmos_2026.pptx"
+OUTPUT_PATH = DELIVERABLES_DIR / "Презентация_ИИ_Консьерж_Cosmos_2026.pptx"
 GITHUB_REPO_URL = "https://github.com/kkonstantin08/cosmos-ai-concierge"
 GITHUB_PAGES_URL = "https://kkonstantin08.github.io/cosmos-ai-concierge/"
 
@@ -1179,6 +1180,7 @@ def create_presentation(output_path: Path = OUTPUT_PATH) -> Path:
     build_slide_9(prs, blank_layout, metrics)
     build_slide_10(prs, blank_layout, metrics)
 
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(output_path))
     print(f"Presentation saved successfully to {output_path} ({len(prs.slides)} slides)")
     return output_path

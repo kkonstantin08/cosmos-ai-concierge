@@ -7,8 +7,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-DEFAULT_DOCX = "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.docx"
-DEFAULT_PDF = "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf"
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DELIVERABLES_DIR = ROOT_DIR / "deliverables"
+DEFAULT_DOCX = DELIVERABLES_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.docx"
+DEFAULT_PDF = DELIVERABLES_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf"
 
 
 def export_docx_to_pdf(
@@ -22,6 +24,7 @@ def export_docx_to_pdf(
     if not abs_docx.exists():
         raise FileNotFoundError(f"Не найден входной файл DOCX: {abs_docx}")
 
+    abs_pdf.parent.mkdir(parents=True, exist_ok=True)
     tmp_pdf = abs_pdf.with_name(f".{abs_pdf.stem}.tmp{abs_pdf.suffix}")
     if tmp_pdf.exists():
         tmp_pdf.unlink()

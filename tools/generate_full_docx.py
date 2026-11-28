@@ -15,24 +15,34 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import RGBColor
 
-from doc_builder_helpers import (
-    add_external_hyperlink_to_paragraph,
-    add_hyperlink_to_cell,
-    apply_run_formatting,
-    create_docx,
-)
-from export_pdf import export_docx_to_pdf
+try:
+    from doc_builder_helpers import (
+        add_external_hyperlink_to_paragraph,
+        add_hyperlink_to_cell,
+        apply_run_formatting,
+        create_docx,
+    )
+    from export_pdf import export_docx_to_pdf
+except ImportError:
+    from tools.doc_builder_helpers import (
+        add_external_hyperlink_to_paragraph,
+        add_hyperlink_to_cell,
+        apply_run_formatting,
+        create_docx,
+    )
+    from tools.export_pdf import export_docx_to_pdf
 
 GITHUB_REPO_URL = "https://github.com/kkonstantin08/cosmos-ai-concierge"
 GITHUB_PAGES_URL = "https://kkonstantin08.github.io/cosmos-ai-concierge/"
 
 logging.getLogger("pypdf").setLevel(logging.ERROR)
 
-ROOT_DIR = Path(__file__).resolve().parent
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DELIVERABLES_DIR = ROOT_DIR / "deliverables"
 METRICS_PATH = ROOT_DIR / "mvp" / "artifacts" / "metrics_summary.json"
 FIGURES_DIR = ROOT_DIR / "mvp" / "artifacts" / "figures"
-OUTPUT_DOCX = ROOT_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.docx"
-OUTPUT_PDF = ROOT_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf"
+OUTPUT_DOCX = DELIVERABLES_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.docx"
+OUTPUT_PDF = DELIVERABLES_DIR / "Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf"
 
 TOC_SPEC: list[tuple[str, str, bool]] = [
     ("ВВЕДЕНИЕ", "intro", True),
@@ -1659,6 +1669,7 @@ def build_document(
     r_end = p_repo.add_run(".")
     apply_run_formatting(r_end, size=12.0, bold=False, color=RGBColor(0, 0, 0))
 
+    output_docx.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(output_docx))
     return output_docx
 
