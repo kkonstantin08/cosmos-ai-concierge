@@ -748,6 +748,10 @@ def test_no_obsolete_or_fabricated_tokens_in_docx_and_pdf() -> None:
         "38%",
         "Требует ΔGRI ≥ 0,29",
         "С1 при klab = 0,25 / 0,50",
+        "без SLA-парсера",
+        "без явного счетчика Nповт",
+        "до подачи",
+        "v1.0.0",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -994,6 +998,8 @@ def _presentation_banned_tokens() -> tuple[tuple[str, ...], tuple[re.Pattern[str
         "125 PYTEST",
         "125 автотестов",
         "125 автоматизированных",
+        "Bronevik B2B / МТС",
+        "BRONEVIK B2B / МТС",
     )
     banned_regexes = (
         re.compile(r"(?<!\d)996(?!\d)"),
@@ -1335,6 +1341,9 @@ def test_readme_and_svg_assets_valid_and_sync_with_metrics() -> None:
 
     assert "https://github.com/kkonstantin08/cosmos-ai-concierge" in readme
     assert "https://kkonstantin08.github.io/cosmos-ai-concierge/" in readme
+    assert "holdout_dialogues.json" in readme
+    assert "holdout_dataset_75.json" not in readme
+    assert "v1.0.0" not in readme
     for _, fname, _ in EXPECTED_FIGURES:
         assert f"mvp/artifacts/figures/{fname}" in readme, f"README.md не встраивает {fname}"
 

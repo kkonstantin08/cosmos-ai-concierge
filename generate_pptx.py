@@ -999,7 +999,7 @@ def build_slide_9(prs: Presentation, blank_layout: Any, m: dict[str, Any]) -> No
         x = Inches(0.65) + idx * Inches(3.04)
         add_card(slide, x, Inches(4.22), Inches(2.90), Inches(1.65), fill_color=COLOR_CARD)
         tf = add_textbox(slide, x + Inches(0.18), Inches(4.36), Inches(2.54), Inches(1.40))
-        partner_label = "Bronevik B2B / МТС" if pt_item["partner"] == "Bronevik B2B" else pt_item["partner"]
+        partner_label = pt_item["partner"]
         add_para_text(tf, partner_label.upper(), 9.5, first=True, bold=True, color=COLOR_FLAME)
         add_para_text(
             tf,

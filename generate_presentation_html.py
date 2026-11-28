@@ -120,7 +120,7 @@ def build_html(m: dict[str, Any]) -> str:
     partner_cards_html = "\n".join(
         f"""
         <div class="card-light" style="padding: 14px 16px;">
-          <div class="badge-step">{html_lib.escape('Bronevik B2B / МТС' if pt['partner'] == 'Bronevik B2B' else pt['partner'])}</div>
+          <div class="badge-step">{html_lib.escape(pt['partner'])}</div>
           <div style="font-size: 13px; font-weight: 800; color: var(--text-main); margin: 2px 0 4px;">
             GMV {fmt_ru(pt['gmv_mln'], 1)} млн ₽ • EBITDA +{fmt_ru(pt['cosmos_ebitda_mln'], 1)} млн ₽
           </div>

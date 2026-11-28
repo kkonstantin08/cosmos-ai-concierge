@@ -6,8 +6,7 @@
   <a href="https://kkonstantin08.github.io/cosmos-ai-concierge/"><strong>Интерактивная веб-презентация</strong></a> /
   <a href="./Конкурсная_работа_ИИ_Консьерж_Cosmos_2026.pdf">Научная работа (PDF, 15 стр.)</a> /
   <a href="./Презентация_ИИ_Консьерж_Cosmos_2026.pptx">Презентация (PPTX, 10 слайдов)</a> /
-  <a href="https://github.com/kkonstantin08/cosmos-ai-concierge/releases/tag/cri-v2-frozen">Тег cri-v2-frozen</a> /
-  <a href="https://github.com/kkonstantin08/cosmos-ai-concierge/releases/tag/v1.0.0">Релиз v1.0.0</a>
+  <a href="https://github.com/kkonstantin08/cosmos-ai-concierge/releases/tag/cri-v2-frozen">Тег cri-v2-frozen</a>
 </p>
 
 ---
@@ -118,7 +117,7 @@ cosmos-ai-concierge/
 ├── docs/superpowers/              # Спецификации и планы инженерной переработки проекта
 ├── mvp/                           # Открытый MVP-прототип: CRI v2, hold-out, Privacy, Guardrails, PMS Hub, Edge CV, USALI 12th
 │   ├── artifacts/                 # metrics_summary.json и 5 графиков 300 dpi (без временных .db)
-│   ├── data/                      # hotel_dialogues_100.json, holdout_dataset_75.json, holdout_annotation_guide.md
+│   ├── data/                      # hotel_dialogues_100.json, holdout_dialogues.json, holdout_annotation_guide.md
 │   └── static/                    # Веб-PWA и панель дежурного менеджера
 ├── tests/                         # Полный набор из 133 автотестов (unit, FastAPI/SQLite, CV, финансы, PDF/DOCX/PPTX/HTML)
 ├── .github/workflows/             # CI-верификация pytest -W error и деплой веб-презентации на Pages
